@@ -8,7 +8,7 @@ export interface NavItem {
   /** Voci delle fasi successive: mostrate disabilitate per dare il quadro d'insieme. */
   comingSoon?: boolean;
   /** Contatore accanto alla voce (es. PEC da smistare e non lette). */
-  badge?: 'pec';
+  badge?: 'pec' | 'legal';
 }
 
 export interface NavSection {
@@ -23,7 +23,7 @@ export const NAV: NavSection[] = [
       { label: 'Scrivania', icon: 'pi pi-home', link: '/' },
       { label: 'Clienti', icon: 'pi pi-users', link: '/clienti', permission: 'clients.read' },
       { label: 'Contratti', icon: 'pi pi-file-edit', link: '/contratti', permission: 'contracts.read' },
-      { label: 'Posizioni', icon: 'pi pi-briefcase', link: '/posizioni', permission: 'positions.read' },
+      { label: 'Posizioni', icon: 'pi pi-briefcase', link: '/posizioni', permission: 'positions.read', badge: 'legal' },
       { label: 'Agenda', icon: 'pi pi-calendar', link: '/agenda', comingSoon: true },
       { label: 'Posta PEC', icon: 'pi pi-envelope', link: '/pec', permission: 'pec.read', badge: 'pec' },
     ],

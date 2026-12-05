@@ -36,6 +36,7 @@ import { DashPipe } from '../../shared/empty-dash.pipe';
 import { EurPipe, fromCents, toCents } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
 import { PositionDialog } from '../contracts/position-dialog';
+import { AccelerationDialog } from './acceleration-dialog';
 
 type DialogKind = 'close' | 'reopen' | 'guarantor' | 'agency' | 'endAgency';
 const OUTCOMES_WITH_AMOUNT: ClosureOutcome[] = ['SALDATA', 'STRALCIATA', 'RISTRUTTURATA'];
@@ -44,7 +45,7 @@ const OUTCOMES_WITH_AMOUNT: ClosureOutcome[] = ['SALDATA', 'STRALCIATA', 'RISTRU
   selector: 'app-position-detail',
   imports: [
     DatePipe, FormsModule, RouterLink, AutoComplete, Button, DatePicker, Dialog, InputNumber, InputText, Message, Select,
-    TableModule, Tag, Textarea, PageHeader, DashPipe, EurPipe, PositionDialog, WorkLogsPanel,
+    TableModule, Tag, Textarea, PageHeader, DashPipe, EurPipe, PositionDialog, WorkLogsPanel, AccelerationDialog,
   ],
   templateUrl: './position-detail.page.html',
   styles: `
@@ -84,6 +85,18 @@ export class PositionDetailPage {
     const p = this.position();
     return !!p && this.auth.can('positions.write') && p.contract.status === 'ATTIVO';
   });
+  /** Decadenza: solo su posizioni in lavorazione di contratti attivi, con il permesso dedicato. */
+  protected readonly canAccelerate = computed(() => {
+    const p = this.position();
+    return !!p && this.auth.can('positions.acceleration') && p.status === 'IN_LAVORAZIONE' && p.contract.status === 'ATTIVO';
+  });
+  protected readonly accelerationDialog = signal(false);
+
+  protected accelerated(p: PositionDetail) {
+    this.position.set(p);
+    this.messages.add({ severity: 'success', summary: 'Decadenza registrata', detail: `Posizione ${p.positionNumber} passata al reparto legale` });
+  }
+
   protected readonly currentAgency = computed(() => this.position()?.collectionAgencies.find((a) => !a.toDate) ?? null);
 
   // Dialogo azioni

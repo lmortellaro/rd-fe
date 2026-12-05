@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { toParams } from './http-params';
 import type {
+  PositionCounters,
   ClosureOutcome,
   GuaranteeItem,
   GuaranteeType,
@@ -77,6 +78,17 @@ export class PositionsApi {
   }
   close(id: string, body: { outcome: ClosureOutcome; finalAmount?: Money | null; notes?: string | null }) {
     return this.http.post<PositionDetail>(`${this.base}/${id}/close`, body);
+  }
+  /** Decadenza dal beneficio del termine: multipart con la comunicazione del creditore. */
+  accelerate(id: string, body: { accelerationDate: string; notes: string | null }, file: File) {
+    const form = new FormData();
+    form.append('accelerationDate', body.accelerationDate);
+    if (body.notes) form.append('notes', body.notes);
+    form.append('file', file, file.name);
+    return this.http.post<PositionDetail>(`${this.base}/${id}/acceleration`, form);
+  }
+  counters() {
+    return this.http.get<PositionCounters>(`${this.base}/counters`);
   }
   reopen(id: string, notes: string) {
     return this.http.post<PositionDetail>(`${this.base}/${id}/reopen`, { notes });

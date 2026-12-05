@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IconField } from 'primeng/iconfield';
@@ -94,7 +94,14 @@ export class PositionsListPage {
   protected readonly query = signal<PositionsQuery>({ page: 1, pageSize: 25 });
   protected readonly search$ = new Subject<string>();
 
+  /** Filtro di stato dall'indirizzo (es. `?stato=DECADUTA` dal contatore del legale). */
+  readonly stato = input<string>();
+
   constructor() {
+    effect(() => {
+      const s = this.stato();
+      if (s && s in POSITION_STATUS_LABELS) untracked(() => this.patch({ status: s as PositionsQuery['status'] }));
+    });
     this.search$.pipe(debounceTime(300)).subscribe((q) => this.patch({ q: q.trim() || undefined }));
   }
 

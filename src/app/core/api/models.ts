@@ -1025,3 +1025,9 @@ export interface WorkScope {
   contractId?: string;
   positionId?: string;
 }
+
+/** Contatori delle posizioni per il menu. */
+export interface PositionCounters {
+  /** Decadute in attesa che il legale le prenda in carico. */
+  toLegal: number;
+}

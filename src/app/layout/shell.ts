@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Avatar } from 'primeng/avatar';
 import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
@@ -8,6 +8,7 @@ import { Tooltip } from 'primeng/tooltip';
 import type { MenuItem } from 'primeng/api';
 import { DEPARTMENT_LABELS } from '../core/api/labels';
 import { AuthService } from '../core/auth/auth.service';
+import { PositionCountersService } from '../core/api/position-counters.service';
 import { PecSummaryService } from '../core/api/pec-summary.service';
 import { GlobalSearch } from './global-search';
 import { WorkTimer } from './work-timer';
@@ -31,8 +32,21 @@ export class Shell {
     return s ? s.toClassify + s.unread : 0;
   });
 
+  private readonly router = inject(Router);
+  private readonly positionCounters = inject(PositionCountersService);
+  /** Posizioni decadute da prendere in carico (solo per il reparto legale). */
+  protected readonly toLegal = this.positionCounters.toLegal;
+
+  /** Il contatore porta all'elenco filtrato sulle decadute. */
+  protected openLegalQueue(e: Event) {
+    e.preventDefault();
+    e.stopPropagation();
+    void this.router.navigate(['/posizioni'], { queryParams: { stato: 'DECADUTA' } });
+  }
+
   constructor() {
     this.pec.start();
+    this.positionCounters.start();
   }
 
   protected readonly nav = computed(() => {

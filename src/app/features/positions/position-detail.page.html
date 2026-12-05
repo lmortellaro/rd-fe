@@ -3,6 +3,9 @@
 } @else if (position(); as p) {
   <app-page-header [title]="'Posizione ' + p.positionNumber" [subtitle]="p.lender.name + ' · ' + p.client.displayName">
     <p-button label="Contratto" icon="pi pi-file-edit" severity="secondary" [text]="true" [routerLink]="['/contratti', p.contract.id]" />
+    @if (canAccelerate()) {
+      <p-button label="Decadenza" icon="pi pi-exclamation-triangle" severity="danger" [outlined]="true" (onClick)="accelerationDialog.set(true)" />
+    }
     @if (writable()) {
       <p-button label="Modifica" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="editDialog.set(true)" />
       @if (p.status === 'CHIUSA') {
@@ -125,6 +128,7 @@
     </p-table>
   </div>
 
+  <app-acceleration-dialog [(visible)]="accelerationDialog" [position]="p" (saved)="accelerated($event)" />
   <app-position-dialog [(visible)]="editDialog" [position]="p" [contractId]="p.contract.id" (saved)="position.set($event)" />
 
   <p-dialog [header]="title()" [visible]="!!dialog()" (visibleChange)="!$event && dialog.set(null)" [modal]="true" [style]="{ width: '34rem' }" [draggable]="false">
