@@ -1,0 +1,236 @@
+<app-page-header title="Impostazioni" subtitle="Caselle email e PEC, regole su contratti e pagamenti, dati della società" />
+
+@if (error()) {
+  <p-message severity="error" class="mb-3">{{ error() }}</p-message>
+}
+
+<div class="panel">
+  <p-tabs [value]="current()" (valueChange)="selectTab($any($event))">
+    <p-tablist>
+      <p-tab value="caselle"><i class="pi pi-envelope"></i> Caselle email e PEC</p-tab>
+      <p-tab value="contratti"><i class="pi pi-file-edit"></i> Contratti</p-tab>
+      <p-tab value="pagamenti"><i class="pi pi-wallet"></i> Pagamenti</p-tab>
+      <p-tab value="pec"><i class="pi pi-clock"></i> Tempi di risposta</p-tab>
+      <p-tab value="azienda"><i class="pi pi-building"></i> Dati societari</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+      <!-- Caselle -->
+      <p-tabpanel value="caselle">
+        <div class="row mb-3" style="justify-content: space-between">
+          <span class="muted hint">
+            Il gestionale invia da una casella attiva per tipo e uso: "Generale" vale per tutto ciò che non ha una casella dedicata.
+          </span>
+          <span class="row">
+            <p-button label="Nuova email" icon="pi pi-plus" severity="secondary" (onClick)="openAccount(null, 'SMTP')" />
+            <p-button label="Nuova PEC" icon="pi pi-plus" (onClick)="openAccount(null, 'PEC')" />
+          </span>
+        </div>
+        <p-table [value]="accounts()" [rowHover]="true" size="small">
+          <ng-template #header>
+            <tr><th>Casella</th><th>Tipo</th><th>Uso</th><th>Server</th><th>Ultima prova</th><th style="width: 11rem"></th></tr>
+          </ng-template>
+          <ng-template #body let-a>
+            <tr class="clickable" (click)="openAccount(a)">
+              <td>
+                <span class="font-medium">{{ a.name }}</span>
+                @if (!a.active) {
+                  <p-tag value="Disattivata" severity="secondary" class="ml-2" />
+                }
+                <br /><small class="muted">{{ a.fromName ? a.fromName + ' · ' : '' }}{{ a.address }}</small>
+              </td>
+              <td><p-tag [value]="kindLabels[a.kind]" [severity]="a.kind === 'PEC' ? 'info' : 'secondary'" /></td>
+              <td>{{ purposeLabels[a.purpose] }}</td>
+              <td class="mono">
+                {{ a.smtpHost }}:{{ a.smtpPort }}<br />
+                <small class="muted">{{ a.smtpSecure ? 'TLS' : a.smtpAllowPlain ? 'non cifrata' : 'STARTTLS' }} · password {{ a.passwordSet ? 'impostata' : 'assente' }}</small>
+              </td>
+              <td>
+                <div class="status">
+                  @if (!a.lastCheckAt) {
+                    <p-tag value="Mai provata" severity="warn" />
+                  } @else if (a.lastError) {
+                    <p-tag value="Errore" severity="danger" />
+                    <span class="err">{{ a.lastError }}</span>
+                  } @else {
+                    <p-tag value="Funzionante" severity="success" />
+                  }
+                  @if (a.lastCheckAt) {
+                    <small class="muted">{{ a.lastCheckAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+                  }
+                </div>
+              </td>
+              <td class="text-right" (click)="$event.stopPropagation()">
+                <p-button label="Prova connessione" icon="pi pi-bolt" size="small" [outlined]="true" [loading]="testing() === a.id" (onClick)="openTest(a)" />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="6" class="empty">
+                <i class="pi pi-inbox"></i>
+                <p class="muted">Nessuna casella configurata: senza una casella email attiva il gestionale non invia email ai clienti.</p>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-tabpanel>
+
+      @if (loaded()) {
+        <!-- Contratti -->
+        <p-tabpanel value="contratti">
+          <div class="section">
+            <div class="form-grid">
+              <div class="field span-4">
+                <label for="s-withdraw">Giorni per il recesso</label>
+                <p-inputnumber inputId="s-withdraw" [(ngModel)]="form['contracts.withdrawal_days']" [min]="1" [max]="90" [showButtons]="true" suffix=" giorni" />
+              </div>
+              <div class="field span-8 muted hint" style="align-self: end">
+                Dalla data di firma. Vale per i contratti firmati da ora in poi: le scadenze già calcolate non cambiano.
+                Il valore compare nei modelli come <span class="mono">{{ '{{contratto.giorniRecesso}}' }}</span>.
+              </div>
+            </div>
+            <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'contratti'" (onClick)="save('contratti')" /></div>
+          </div>
+        </p-tabpanel>
+
+        <!-- Pagamenti -->
+        <p-tabpanel value="pagamenti">
+          <div class="section">
+            <p-message severity="info" [closable]="false">
+              Queste regole saranno applicate dal controllo giornaliero dei pagamenti (Fase 5): si possono già configurare.
+            </p-message>
+            <div class="form-grid">
+              <div class="field span-4">
+                <label for="s-grace">Tolleranza dopo la scadenza</label>
+                <p-inputnumber inputId="s-grace" [(ngModel)]="form['payments.grace_days']" [min]="0" [max]="60" [showButtons]="true" suffix=" giorni" />
+              </div>
+              <div class="field span-4">
+                <label for="s-time">Ora del controllo giornaliero</label>
+                <p-inputmask inputId="s-time" mask="99:99" [(ngModel)]="form['payments.daily_job_time']" placeholder="07:00" />
+              </div>
+            </div>
+
+            <div>
+              <label class="font-medium">Solleciti</label>
+              <p class="muted hint">Per giorni di ritardo dalla scadenza della rata, con il modello e il canale di invio.</p>
+              <p-table [value]="form['payments.dunning_schedule']" size="small" class="dunning">
+                <ng-template #header>
+                  <tr><th style="width: 4rem">Livello</th><th style="width: 11rem">Giorni di ritardo</th><th>Modello</th><th style="width: 10rem">Canale</th><th style="width: 3rem"></th></tr>
+                </ng-template>
+                <ng-template #body let-step let-i="rowIndex">
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td><p-inputnumber [(ngModel)]="step.days" [min]="1" [max]="365" suffix=" gg" [fluid]="true" /></td>
+                    <td><input pInputText class="mono" [(ngModel)]="step.template" [fluid]="true" /></td>
+                    <td><p-select [options]="channelOptions" optionLabel="label" optionValue="value" [(ngModel)]="step.channel" appendTo="body" [fluid]="true" /></td>
+                    <td><p-button icon="pi pi-trash" severity="secondary" [text]="true" (onClick)="removeDunningStep(i)" ariaLabel="Rimuovi" /></td>
+                  </tr>
+                </ng-template>
+              </p-table>
+              <p-button label="Aggiungi sollecito" icon="pi pi-plus" [text]="true" (onClick)="addDunningStep()" />
+            </div>
+
+            <div class="form-grid">
+              <div class="field span-12">
+                <label class="row">
+                  <p-toggleswitch [(ngModel)]="form['payments.auto_suspend_enabled']" /> Sospensione automatica della lavorazione per morosità
+                </label>
+              </div>
+              @if (form['payments.auto_suspend_enabled']) {
+                <div class="field span-4">
+                  <label for="s-suspend">Dopo quanti giorni di ritardo</label>
+                  <p-inputnumber inputId="s-suspend" [(ngModel)]="form['payments.auto_suspend_after_days']" [min]="1" [max]="365" [showButtons]="true" suffix=" giorni" />
+                </div>
+                <div class="field span-8" style="align-self: end">
+                  <label class="row">
+                    <p-toggleswitch [(ngModel)]="form['payments.auto_resume_on_payment']" /> Riprendi da sola quando il cliente torna in regola
+                  </label>
+                </div>
+              }
+            </div>
+            <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'pagamenti'" (onClick)="save('pagamenti')" /></div>
+          </div>
+        </p-tabpanel>
+
+        <!-- PEC -->
+        <p-tabpanel value="pec">
+          <div class="section">
+            <div class="form-grid">
+              <div class="field span-4">
+                <label for="s-sla">Giorni attesi per la risposta a una PEC</label>
+                <p-inputnumber inputId="s-sla" [(ngModel)]="form['pec.default_sla_days']" [min]="1" [max]="365" [showButtons]="true" suffix=" giorni" />
+              </div>
+              <div class="field span-8 muted hint" style="align-self: end">
+                Proposto per le nuove finanziarie e usato quando una finanziaria non ha un proprio tempo di risposta.
+              </div>
+            </div>
+            <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'pec'" (onClick)="save('pec')" /></div>
+          </div>
+        </p-tabpanel>
+
+        <!-- Azienda -->
+        <p-tabpanel value="azienda">
+          <div class="section">
+            <div class="form-grid">
+              <div class="field span-8">
+                <label for="s-name">Ragione sociale</label>
+                <input pInputText id="s-name" [(ngModel)]="form['company.name']" placeholder="Se vuota si usa quella della configurazione del server" />
+              </div>
+              <div class="field span-4">
+                <label for="s-vat">Partita IVA</label>
+                <input pInputText id="s-vat" class="mono" maxlength="11" [(ngModel)]="form['company.vat_number']" />
+              </div>
+              <div class="field">
+                <label for="s-addr">Sede legale</label>
+                <input pInputText id="s-addr" [(ngModel)]="form['company.address']" placeholder="Via, CAP, città, provincia" />
+              </div>
+              <div class="field span-6">
+                <label for="s-email">Email</label>
+                <input pInputText id="s-email" type="email" [(ngModel)]="form['company.email']" />
+              </div>
+              <div class="field span-6">
+                <label for="s-phone">Telefono</label>
+                <input pInputText id="s-phone" [(ngModel)]="form['company.phone']" />
+              </div>
+              <div class="field">
+                <label for="s-iban">IBAN per i pagamenti dei clienti</label>
+                <input pInputText id="s-iban" class="mono" [(ngModel)]="form['company.iban']" placeholder="IT60 X054 2811 1010 0000 0123 456" />
+              </div>
+              <div class="field">
+                <label for="s-sign">Firma delle email</label>
+                <textarea pTextarea id="s-sign" rows="4" [(ngModel)]="form['company.email_signature']"></textarea>
+              </div>
+            </div>
+            <p class="muted hint">
+              Questi dati sono disponibili nei modelli di documento (gruppo "Azienda") e nelle email inviate ai clienti.
+            </p>
+            <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'azienda'" (onClick)="save('azienda')" /></div>
+          </div>
+        </p-tabpanel>
+      }
+    </p-tabpanels>
+  </p-tabs>
+</div>
+
+<app-mail-account-dialog
+  [visible]="dialogOpen()"
+  (visibleChange)="dialogOpen.set($event)"
+  [account]="editing()"
+  [defaultKind]="newKind()"
+  (saved)="accountSaved()"
+  (deleted)="deleteAccount($event)"
+/>
+
+<p-dialog header="Prova connessione" [(visible)]="testOpen" [modal]="true" [style]="{ width: '30rem' }" [draggable]="false">
+  <p>
+    Il gestionale si collega a <span class="mono">{{ testTarget?.smtpHost }}:{{ testTarget?.smtpPort }}</span> e verifica cifratura e credenziali.
+  </p>
+  <div class="field">
+    <label for="t-to">Invia anche un messaggio di prova a (facoltativo)</label>
+    <input pInputText id="t-to" type="email" [(ngModel)]="testSendTo" placeholder="indirizzo@esempio.it" [fluid]="true" />
+  </div>
+  <ng-template #footer>
+    <p-button label="Annulla" severity="secondary" [text]="true" (onClick)="testOpen = false" />
+    <p-button label="Prova" icon="pi pi-bolt" (onClick)="runTest()" />
+  </ng-template>
+</p-dialog>

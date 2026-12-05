@@ -26,7 +26,9 @@ export type Permission =
   | 'templates.manage'
   | 'contracts.withdraw'
   // Anagrafiche: posizioni per creditore / società di recupero
-  | 'positions.export';
+  | 'positions.export'
+  // Fase 4
+  | 'settings.manage';
 
 export interface Page<T> {
   items: T[];
@@ -466,4 +468,69 @@ export interface PositionsSummary {
   byStatus: Record<PositionStatus, number>;
   initialAmount: Money;
   residualDebt: Money;
+}
+
+// ── Fase 4: impostazioni e caselle email ──
+
+export interface DunningStep {
+  days: number;
+  template: string;
+  channel: 'EMAIL' | 'PEC';
+}
+
+export interface SettingValues {
+  'contracts.withdrawal_days': number;
+  'payments.grace_days': number;
+  'payments.dunning_schedule': DunningStep[];
+  'payments.auto_suspend_enabled': boolean;
+  'payments.auto_suspend_after_days': number;
+  'payments.auto_resume_on_payment': boolean;
+  'payments.daily_job_time': string;
+  'pec.default_sla_days': number;
+  'company.name': string;
+  'company.vat_number': string;
+  'company.address': string;
+  'company.email': string;
+  'company.phone': string;
+  'company.iban': string;
+  'company.email_signature': string;
+}
+export type SettingKey = keyof SettingValues;
+
+export interface SettingsResponse {
+  values: SettingValues;
+  customized: SettingKey[];
+}
+
+export type MailAccountKind = 'SMTP' | 'PEC';
+export type MailAccountPurpose = 'DEFAULT' | 'LEGALE' | 'AMMINISTRAZIONE';
+
+export interface MailAccount {
+  id: string;
+  kind: MailAccountKind;
+  name: string;
+  address: string;
+  fromName: string | null;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpAllowPlain: boolean;
+  imapHost: string | null;
+  imapPort: number | null;
+  imapSecure: boolean;
+  username: string | null;
+  passwordSet: boolean;
+  purpose: MailAccountPurpose;
+  active: boolean;
+  lastCheckAt: string | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MailAccountTestResult {
+  ok: boolean;
+  error: string | null;
+  checkedAt: string;
+  sent: boolean;
 }

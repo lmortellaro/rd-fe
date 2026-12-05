@@ -42,8 +42,8 @@ export const lenderNoun = (kind: LenderKind | undefined) => (kind === 'RECUPERO_
         <div class="field span-4"><label>Partita IVA</label><input pInputText formControlName="vatNumber" class="mono" maxlength="11" /></div>
         <div class="field span-4"><label>Codice fiscale</label><input pInputText formControlName="taxCode" class="mono" /></div>
         <div class="field span-4">
-          <label>Giorni attesi per risposta PEC *</label>
-          <p-inputnumber formControlName="slaDays" [min]="1" [max]="365" [showButtons]="true" suffix=" gg" />
+          <label>Giorni attesi per risposta PEC</label>
+          <p-inputnumber formControlName="slaDays" [min]="1" [max]="365" [showButtons]="true" suffix=" gg" placeholder="Predefinito" />
         </div>
         <div class="field span-4"><label>PEC</label><input pInputText formControlName="pec" type="email" /></div>
         <div class="field span-4"><label>Email</label><input pInputText formControlName="email" type="email" /></div>
@@ -98,7 +98,8 @@ export class LenderDialog {
     zip: [''],
     city: [''],
     province: [''],
-    slaDays: [30, [Validators.required, Validators.min(1), Validators.max(365)]],
+    // Vuoto in creazione: il BE usa il tempo predefinito delle impostazioni.
+    slaDays: this.fb.control<number | null>(null, [Validators.min(1), Validators.max(365)]),
     notes: [''],
   });
 
@@ -130,7 +131,7 @@ export class LenderDialog {
     const body = {
       kind: v.kind, name: v.name.trim(), vatNumber: e(v.vatNumber), taxCode: e(v.taxCode)?.toUpperCase() ?? null,
       pec: e(v.pec), email: e(v.email), phone: e(v.phone), address: e(v.address), zip: e(v.zip), city: e(v.city),
-      province: e(v.province)?.toUpperCase() ?? null, slaDays: v.slaDays, notes: e(v.notes),
+      province: e(v.province)?.toUpperCase() ?? null, notes: e(v.notes), ...(v.slaDays ? { slaDays: v.slaDays } : {}),
     };
     const current = this.lender();
     this.saving.set(true);

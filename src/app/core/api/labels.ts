@@ -229,3 +229,10 @@ export const DOCUMENT_SOURCE_LABELS: Record<DocumentSource, string> = {
   GENERATO: 'Generato',
   FIRMA: 'Firmato (OTP)',
 };
+
+export const MAIL_ACCOUNT_KIND_LABELS: Record<'SMTP' | 'PEC', string> = { SMTP: 'Email', PEC: 'PEC' };
+export const MAIL_ACCOUNT_PURPOSE_LABELS: Record<'DEFAULT' | 'LEGALE' | 'AMMINISTRAZIONE', string> = {
+  DEFAULT: 'Generale',
+  LEGALE: 'Reparto legale',
+  AMMINISTRAZIONE: 'Amministrazione',
+};

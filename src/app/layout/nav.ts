@@ -45,6 +45,7 @@ export const NAV: NavSection[] = [
       { label: 'Catalogo servizi', icon: 'pi pi-list', link: '/admin/catalogo', permission: 'catalog.manage' },
       { label: 'Modelli documento', icon: 'pi pi-file-edit', link: '/admin/modelli', permission: 'templates.manage' },
       { label: 'Registro attività', icon: 'pi pi-history', link: '/admin/registro', permission: 'audit.read' },
+      { label: 'Impostazioni', icon: 'pi pi-cog', link: '/admin/impostazioni', permission: 'settings.manage' },
     ],
   },
 ];

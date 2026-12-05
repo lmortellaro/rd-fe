@@ -90,6 +90,18 @@ export const routes: Routes = [
         title: 'Modelli documento',
       },
       {
+        path: 'admin/impostazioni',
+        canActivate: [permissionGuard('settings.manage')],
+        loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+        title: 'Impostazioni',
+      },
+      {
+        path: 'admin/impostazioni/:tab',
+        canActivate: [permissionGuard('settings.manage')],
+        loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+        title: 'Impostazioni',
+      },
+      {
         path: 'admin/registro',
         canActivate: [permissionGuard('audit.read')],
         loadComponent: () => import('./features/admin/audit.page').then((m) => m.AuditPage),
