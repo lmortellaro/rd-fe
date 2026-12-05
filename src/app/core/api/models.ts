@@ -35,7 +35,11 @@ export type Permission =
   | 'payments.write'
   | 'payment_plans.manage'
   | 'contracts.suspend'
-  | 'jobs.run';
+  | 'jobs.run'
+  // Fase 6
+  | 'pec.read'
+  | 'pec.send'
+  | 'pec.classify';
 
 export interface Page<T> {
   items: T[];
@@ -742,6 +746,8 @@ export interface DunningNoticeItem {
   daysPastDue: number;
   overdueAmount: Money;
   email: { id: string; status: string; to: string | null; error: string | null } | null;
+  /** Fase 6: la PEC del sollecito, se inviato via PEC. */
+  pec?: { id: string; status: PecStatus; to: string[]; error: string | null } | null;
   createdAt: string;
 }
 
@@ -777,4 +783,86 @@ export interface RescheduleResult {
   version: number;
   documentId: string;
   email: { id: string; status: EmailStatus; to: string | null; error: string | null } | null;
+}
+
+// ── Fase 6: PEC ──
+
+export type PecDirection = 'OUT' | 'IN';
+export type PecStatus = 'IN_CODA' | 'INVIATA' | 'ACCETTATA' | 'CONSEGNATA' | 'ERRORE' | 'RICEVUTA' | 'DA_CLASSIFICARE';
+export type PecCorrelation = 'RISPOSTA' | 'CODICE' | 'MITTENTE' | 'CODICE_FISCALE' | 'MANUALE';
+
+export interface PecItem {
+  id: string;
+  direction: PecDirection;
+  status: PecStatus;
+  token: string | null;
+  subject: string;
+  from: string | null;
+  to: string[];
+  client: { id: string; name: string; code: string } | null;
+  contract: { id: string; number: string } | null;
+  positionId: string | null;
+  lender: { id: string; name: string } | null;
+  department: Department | null;
+  correlation: PecCorrelation | null;
+  expectsReplyBy: string | null;
+  replied: boolean;
+  replyToId: string | null;
+  attachments: number;
+  sentAt: string | null;
+  acceptedAt: string | null;
+  deliveredAt: string | null;
+  receivedAt: string | null;
+  readAt: string | null;
+  lastError: string | null;
+  createdAt: string;
+}
+
+export interface PecDetail extends PecItem {
+  text: string | null;
+  messageId: string | null;
+  hasRaw: boolean;
+  attachmentList: { id: string; filename: string; mime: string; size: number; documentId: string | null }[];
+  receipts: { id: string; kind: string; recipient: string | null; errorText: string | null; occurredAt: string }[];
+  thread: { id: string; direction: PecDirection; subject: string; status: PecStatus; at: string }[];
+}
+
+export interface PecSummary {
+  toClassify: number;
+  unread: number;
+  overdue: number;
+  failed: number;
+  lastCheckAt: string | null;
+  lastError: string | null;
+  fake: boolean;
+}
+
+export interface PecQuery extends PageQuery {
+  direction?: PecDirection;
+  status?: PecStatus;
+  clientId?: string;
+  contractId?: string;
+  positionId?: string;
+  unread?: boolean;
+  overdue?: boolean;
+}
+
+export interface SendPecPayload {
+  to?: string[];
+  lenderId?: string;
+  contractId?: string;
+  positionId?: string;
+  subject: string;
+  text: string;
+  attachmentDocumentIds?: string[];
+  expectsReply?: boolean;
+  replyToId?: string;
+}
+
+export interface PollResult {
+  accounts: number;
+  messages: number;
+  receipts: number;
+  ignored: number;
+  errors: string[];
 }

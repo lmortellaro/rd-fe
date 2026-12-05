@@ -19,6 +19,7 @@ import { DocumentsApi, DocumentTypesApi, openBlob, SignaturesApi } from '../../c
 import { DocumentsPanel, UPLOAD_ACCEPT } from './documents-panel';
 import { PaymentsPanel } from '../payments/payments-panel';
 import { EmailsPanel } from './emails-panel';
+import { PecPanel } from './pec-panel';
 import {
   AMENDMENT_STATUS_LABELS,
   CONTRACT_PHASE_LABELS,
@@ -73,6 +74,7 @@ interface Prompt {
     TabPanel, Tag, Textarea, InputText, Select, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
     DocumentsPanel,
     EmailsPanel,
+    PecPanel,
     PaymentsPanel,
   ],
   templateUrl: './contract-detail.page.html',
@@ -169,6 +171,7 @@ export class ContractDetailPage {
   protected readonly signatureLink = signal<SignatureLink | null>(null);
   protected readonly signaturesVersion = signal(0);
   protected readonly tab = signal('riepilogo');
+  protected readonly canReadPec = inject(AuthService).can('pec.read');
   private readonly documents = inject(DocumentsApi);
   private readonly documentTypes = inject(DocumentTypesApi);
   protected readonly uploadAccept = UPLOAD_ACCEPT;

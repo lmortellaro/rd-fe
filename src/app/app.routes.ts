@@ -51,6 +51,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/positions/positions.routes').then((m) => m.POSITIONS_ROUTES),
       },
       {
+        path: 'pec',
+        canActivate: [permissionGuard('pec.read')],
+        loadComponent: () => import('./features/pec/pec.page').then((m) => m.PecPage),
+        title: 'Posta PEC',
+      },
+      {
         path: 'finanziarie',
         canActivate: [permissionGuard('lenders.read')],
         loadComponent: () => import('./features/lenders/lenders.page').then((m) => m.LendersPage),

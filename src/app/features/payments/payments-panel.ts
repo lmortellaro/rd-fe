@@ -9,7 +9,15 @@ import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import { Tooltip } from 'primeng/tooltip';
-import { EMAIL_STATUS_LABELS, EMAIL_STATUS_SEVERITY, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_SEVERITY } from '../../core/api/labels';
+import {
+  EMAIL_STATUS_LABELS,
+  EMAIL_STATUS_SEVERITY,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+  PAYMENT_STATUS_SEVERITY,
+  PEC_STATUS_LABELS,
+  PEC_STATUS_SEVERITY,
+} from '../../core/api/labels';
 import type { ContractPaymentSummary, DunningNoticeItem, PaymentItem, RescheduleResult } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
 import { AuthService } from '../../core/auth/auth.service';
@@ -147,14 +155,16 @@ import { RescheduleDialog } from './reschedule-dialog';
           <td class="num">{{ n.daysPastDue }} gg</td>
           <td class="num">{{ n.overdueAmount | eur }}</td>
           <td>
-            {{ n.channel === 'PEC' ? 'PEC' : 'Email' }}
+            {{ n.sentVia === 'PEC' ? 'PEC' : 'Email' }}
             @if (n.channel !== n.sentVia) {
-              <i class="pi pi-info-circle muted ml-1" pTooltip="La PEC non è ancora attiva: il sollecito è partito per email"></i>
+              <i class="pi pi-info-circle muted ml-1" pTooltip="Previsto via PEC, ma il cliente non ha un indirizzo PEC o non c'è una casella PEC attiva: il sollecito è partito per email"></i>
             }
           </td>
           <td class="small">
             @if (n.email; as e) {
               <p-tag [value]="L.email[e.status] ?? e.status" [severity]="$any(L.emailSev[e.status] ?? 'secondary')" [pTooltip]="e.error ?? e.to ?? ''" />
+            } @else if (n.pec; as p) {
+              <p-tag [value]="L.pec[p.status] ?? p.status" [severity]="$any(L.pecSev[p.status] ?? 'secondary')" [pTooltip]="p.error ?? p.to.join(', ')" />
             } @else {
               <span class="muted">—</span>
             }
@@ -222,6 +232,8 @@ export class PaymentsPanel {
     method: PAYMENT_METHOD_LABELS as Record<string, string>,
     email: EMAIL_STATUS_LABELS as Record<string, string>,
     emailSev: EMAIL_STATUS_SEVERITY as Record<string, string>,
+    pec: PEC_STATUS_LABELS as Record<string, string>,
+    pecSev: PEC_STATUS_SEVERITY as Record<string, string>,
   };
   private readonly auth = inject(AuthService);
   protected readonly canWrite = this.auth.can('payments.write');

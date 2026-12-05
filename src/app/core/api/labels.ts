@@ -13,6 +13,8 @@ import type {
   PaymentKind,
   PaymentMethod,
   PaymentStatus,
+  PecCorrelation,
+  PecStatus,
   Permission,
   PlanMode,
   PlanReason,
@@ -55,6 +57,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'end-agency': 'Fine affidamento',
   'grant-defaults': 'Permessi di default',
   'edit-pages': 'Modifica pagine',
+  send: 'Invio',
+  resend: 'Reinvio',
+  classify: 'Smistamento',
 };
 
 export const AUDIT_ENTITY_LABELS: Record<string, string> = {
@@ -67,6 +72,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   contract_amendment: 'Integrazione',
   position: 'Posizione',
   service_catalog: 'Catalogo servizi',
+  pec: 'PEC',
 };
 
 export type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
@@ -290,4 +296,39 @@ export const SUSPENSION_REASON_LABELS: Record<SuspensionReason, string> = {
   MOROSITA: 'Mancati pagamenti',
   RICHIESTA_CLIENTE: 'Richiesta del cliente',
   ALTRO: 'Altro motivo',
+};
+
+export const PEC_STATUS_LABELS: Record<PecStatus, string> = {
+  IN_CODA: 'In coda',
+  INVIATA: 'Inviata',
+  ACCETTATA: 'Accettata',
+  CONSEGNATA: 'Consegnata',
+  ERRORE: 'Errore',
+  RICEVUTA: 'Ricevuta',
+  DA_CLASSIFICARE: 'Da smistare',
+};
+export const PEC_STATUS_SEVERITY: Record<PecStatus, Severity> = {
+  IN_CODA: 'secondary',
+  INVIATA: 'info',
+  ACCETTATA: 'info',
+  CONSEGNATA: 'success',
+  ERRORE: 'danger',
+  RICEVUTA: 'success',
+  DA_CLASSIFICARE: 'warn',
+};
+export const PEC_CORRELATION_LABELS: Record<PecCorrelation, string> = {
+  RISPOSTA: 'Risposta a una nostra PEC',
+  CODICE: 'Codice pratica nell\'oggetto',
+  MITTENTE: 'Mittente (creditore con una sola pratica aperta)',
+  CODICE_FISCALE: 'Codice fiscale nel testo',
+  MANUALE: 'Smistata a mano',
+};
+export const PEC_RECEIPT_LABELS: Record<string, string> = {
+  ACCETTAZIONE: 'Accettazione',
+  NON_ACCETTAZIONE: 'Non accettazione',
+  PRESA_IN_CARICO: 'Presa in carico',
+  CONSEGNA: 'Avvenuta consegna',
+  MANCATA_CONSEGNA: 'Mancata consegna',
+  PREAVVISO_MANCATA_CONSEGNA: 'Preavviso di mancata consegna',
+  ALTRO: 'Altra ricevuta',
 };

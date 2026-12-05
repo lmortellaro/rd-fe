@@ -1,24 +1,36 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Avatar } from 'primeng/avatar';
+import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
 import { Menu } from 'primeng/menu';
 import { Tooltip } from 'primeng/tooltip';
 import type { MenuItem } from 'primeng/api';
 import { DEPARTMENT_LABELS } from '../core/api/labels';
 import { AuthService } from '../core/auth/auth.service';
+import { PecSummaryService } from '../core/api/pec-summary.service';
 import { GlobalSearch } from './global-search';
 import { NAV } from './nav';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Button, Menu, Tooltip, GlobalSearch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Badge, Button, Menu, Tooltip, GlobalSearch],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly collapsed = signal(false);
+  private readonly pec = inject(PecSummaryService);
+  /** PEC da guardare: da smistare + non lette. */
+  protected readonly pecCount = computed(() => {
+    const s = this.pec.summary();
+    return s ? s.toClassify + s.unread : 0;
+  });
+
+  constructor() {
+    this.pec.start();
+  }
 
   protected readonly nav = computed(() => {
     this.auth.user(); // ricalcola al cambio utente

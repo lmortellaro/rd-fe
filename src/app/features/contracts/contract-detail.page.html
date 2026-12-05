@@ -92,6 +92,9 @@
       <p-tab value="firma"><i class="pi pi-verified"></i> Firma</p-tab>
       <p-tab value="documenti"><i class="pi pi-folder-open"></i> Documenti</p-tab>
       <p-tab value="email"><i class="pi pi-envelope"></i> Email</p-tab>
+      @if (canReadPec) {
+        <p-tab value="pec"><i class="pi pi-at"></i> PEC</p-tab>
+      }
       <p-tab value="stato"><i class="pi pi-history"></i> Stato</p-tab>
     </p-tablist>
     <p-tabpanels>
@@ -257,6 +260,12 @@
       <p-tabpanel value="email">
         @if (tab() === 'email') {
           <app-emails-panel [contractId]="c.id" [reload]="signaturesVersion()" />
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="pec">
+        @if (tab() === 'pec') {
+          <app-pec-panel [contractId]="c.id" [sendable]="c.status === 'ATTIVO'" />
         }
       </p-tabpanel>
 

@@ -60,7 +60,9 @@
   }
 }
 
-.collapsed .nav-item { justify-content: center; }
+.nav-badge { margin-left: auto; }
+.collapsed .nav-item { justify-content: center; position: relative; }
+.collapsed .nav-badge { position: absolute; top: 0.1rem; right: 0.1rem; }
 
 .main { display: flex; flex-direction: column; min-width: 0; }
 

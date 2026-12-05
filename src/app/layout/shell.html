@@ -32,6 +32,9 @@
               @if (!collapsed()) {
                 <span>{{ item.label }}</span>
               }
+              @if (item.badge === 'pec' && pecCount()) {
+                <p-badge [value]="pecCount()" severity="warn" class="nav-badge" />
+              }
             </a>
           }
         }
