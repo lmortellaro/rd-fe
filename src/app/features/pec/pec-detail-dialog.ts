@@ -138,6 +138,13 @@ import { fileSize } from './pec-utils';
                     } @else {
                       <p-tag value="Solo cliente" severity="secondary" />
                     }
+                    @if (d.status === 'RICEVUTO') {
+                      <p-tag value="Da verificare" severity="warn" />
+                    } @else if (d.status === 'RIFIUTATO') {
+                      <p-tag value="Rifiutato" severity="danger" />
+                    } @else {
+                      <p-tag value="Verificato" severity="success" />
+                    }
                   }
                   @if (p.client && canClassify && p.direction === 'IN' && cataloguing() !== a.id) {
                     <p-button label="Cataloga" icon="pi pi-tags" size="small" [text]="true" (onClick)="cataloguing.set(a.id); preview(a)" />
@@ -406,7 +413,8 @@ export class PecDetailDialog {
   protected placementOf(a: PecAttachmentItem): DocumentPlacement {
     const p = this.pec();
     if (a.document) return { typeId: a.document.type?.id ?? null, contractId: a.document.contract?.id ?? null, positionId: a.document.position?.id ?? null };
-    return { contractId: p?.contract?.id ?? null, positionId: p?.positionId ?? null };
+    // Non ancora importato: tipo proposto dal nome del file.
+    return { typeId: a.suggestedTypeId ?? null, contractId: p?.contract?.id ?? null, positionId: p?.positionId ?? null };
   }
 
   protected catalog(p: PecDetail, a: PecAttachmentItem, body: DocumentPlacement) {
@@ -416,7 +424,7 @@ export class PecDetailDialog {
         this.busy.set(false);
         this.cataloguing.set(null);
         this.pec.update((cur) => (cur ? { ...cur, attachmentList: cur.attachmentList.map((x) => (x.id === item.id ? item : x)) } : cur));
-        this.messages.add({ severity: 'success', summary: 'Allegato catalogato', detail: `${item.filename} è nei documenti del cliente` });
+        this.messages.add({ severity: 'success', summary: 'Allegato catalogato e verificato', detail: `${item.filename} è nei documenti del cliente` });
       },
       error: (e) => {
         this.busy.set(false);

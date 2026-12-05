@@ -21,6 +21,7 @@ interface TypeForm {
   requiresSignature: boolean;
   sortOrder: number | null;
   active: boolean;
+  keywords: string;
 }
 
 interface KitForm {
@@ -81,6 +82,9 @@ interface KitForm {
                 @if (t.requiresSignature) {
                   <small class="muted"> · da firmare</small>
                 }
+                @if (t.filenameKeywords?.length) {
+                  <div class="keywords muted"><i class="pi pi-tag"></i> {{ t.filenameKeywords.join(', ') }}</div>
+                }
               </td>
               <td class="mono muted">{{ t.code }}</td>
               <td>
@@ -102,6 +106,11 @@ interface KitForm {
         <div class="field span-8"><label for="dt-name">Nome</label><input pInputText id="dt-name" [(ngModel)]="typeForm.name" /></div>
         <div class="field span-4"><label for="dt-code">Codice</label><input pInputText id="dt-code" class="mono" [(ngModel)]="typeForm.code" [disabled]="!!typeEditing()" /></div>
         <div class="field"><label for="dt-desc">Descrizione</label><input pInputText id="dt-desc" [(ngModel)]="typeForm.description" /></div>
+        <div class="field">
+          <label for="dt-kw">Parole chiave nel nome del file</label>
+          <input pInputText id="dt-kw" [(ngModel)]="typeForm.keywords" placeholder="es. contratto, finanziamento" />
+          <small class="muted">Separate da virgola. Un allegato PEC il cui nome contiene una di queste parole viene proposto con questo tipo, ma resta da verificare.</small>
+        </div>
         <div class="field span-4"><label for="dt-order">Ordine</label><p-inputnumber inputId="dt-order" [(ngModel)]="typeForm.sortOrder" [min]="0" [max]="9999" [fluid]="true" /></div>
         <div class="field span-8 toggles">
           <label class="row"><p-toggleswitch [(ngModel)]="typeForm.requiresSignature" /> Va firmato dal cliente</label>
@@ -151,6 +160,7 @@ interface KitForm {
     .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
     @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
     .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+    .keywords { font-size: 0.8rem; margin-top: 0.15rem; }
     h3 { margin: 0; font-size: 1.05rem; }
     .hint { font-size: 0.85rem; }
     .kit { border: 1px solid var(--p-surface-200); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; cursor: pointer; }
@@ -172,7 +182,7 @@ export class DocumentCatalog {
 
   protected readonly typeEditing = signal<DocumentType | null>(null);
   protected typeOpen = false;
-  protected typeForm: TypeForm = { code: '', name: '', description: '', requiresSignature: false, sortOrder: 0, active: true };
+  protected typeForm: TypeForm = { code: '', name: '', description: '', requiresSignature: false, sortOrder: 0, active: true, keywords: '' };
 
   protected readonly kitEditing = signal<DocumentKit | null>(null);
   protected kitOpen = false;
@@ -194,15 +204,16 @@ export class DocumentCatalog {
     this.error.set(null);
     this.typeEditing.set(t);
     this.typeForm = t
-      ? { code: t.code, name: t.name, description: t.description ?? '', requiresSignature: t.requiresSignature, sortOrder: t.sortOrder, active: t.active }
-      : { code: '', name: '', description: '', requiresSignature: false, sortOrder: (this.types().at(-1)?.sortOrder ?? 0) + 10, active: true };
+      ? { code: t.code, name: t.name, description: t.description ?? '', requiresSignature: t.requiresSignature, sortOrder: t.sortOrder, active: t.active, keywords: (t.filenameKeywords ?? []).join(', ') }
+      : { code: '', name: '', description: '', requiresSignature: false, sortOrder: (this.types().at(-1)?.sortOrder ?? 0) + 10, active: true, keywords: '' };
     this.typeOpen = true;
   }
 
   protected saveType() {
     const f = this.typeForm;
     const t = this.typeEditing();
-    const body = { name: f.name.trim(), description: f.description.trim() || null, requiresSignature: f.requiresSignature, sortOrder: f.sortOrder ?? 0 };
+    const filenameKeywords = f.keywords.split(',').map((k) => k.trim()).filter(Boolean);
+    const body = { name: f.name.trim(), description: f.description.trim() || null, requiresSignature: f.requiresSignature, sortOrder: f.sortOrder ?? 0, filenameKeywords };
     (t ? this.api.updateType(t.id, { ...body, active: f.active }) : this.api.createType({ ...body, code: f.code.trim() })).subscribe({
       next: () => {
         this.typeOpen = false;

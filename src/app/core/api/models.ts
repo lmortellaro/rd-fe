@@ -605,6 +605,8 @@ export interface DocumentType {
   requiresSignature: boolean;
   active: boolean;
   sortOrder: number;
+  /** Parole chiave nel nome del file che fanno proporre questo tipo (allegati PEC). */
+  filenameKeywords?: string[];
 }
 
 export interface DocumentKit {
@@ -827,6 +829,8 @@ export interface PecAttachmentItem {
   mime: string;
   size: number;
   documentId: string | null;
+  /** Tipo riconosciuto dal nome del file, proposto allo smistamento. */
+  suggestedTypeId?: string | null;
   /** Catalogazione del documento nato dall'allegato (null finché non è importato). */
   document?: {
     type: { id: string; name: string } | null;
