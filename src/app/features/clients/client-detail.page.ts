@@ -21,6 +21,7 @@ import {
   POSITION_STATUS_SEVERITY,
 } from '../../core/api/labels';
 import { PositionsApi, TimelineApi } from '../../core/api/positions.api';
+import { WorkLogsPanel } from '../../shared/work-logs-panel';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { DashPipe } from '../../shared/empty-dash.pipe';
@@ -34,7 +35,7 @@ import { ClientDocuments } from './client-documents';
  */
 @Component({
   selector: 'app-client-detail',
-  imports: [DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments],
+  imports: [DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
@@ -80,7 +81,6 @@ export class ClientDetailPage {
 
   protected readonly upcomingTabs = [
     { value: 'pec', label: 'PEC', icon: 'pi pi-envelope', phase: 5 },
-    { value: 'lavorazioni', label: 'Lavorazioni', icon: 'pi pi-stopwatch', phase: 7 },
   ];
 
   constructor() {

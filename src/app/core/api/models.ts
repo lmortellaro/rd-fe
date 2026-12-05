@@ -40,7 +40,11 @@ export type Permission =
   | 'pec.read'
   | 'pec.send'
   | 'pec.classify'
-  | 'pec.automations';
+  | 'pec.automations'
+  | 'worklogs.read'
+  | 'worklogs.write'
+  | 'worklogs.manage'
+  | 'positions.acceleration';
 
 export interface Page<T> {
   items: T[];
@@ -980,4 +984,44 @@ export interface PecAutomationRun {
   reason: string | null;
   manual: boolean;
   createdAt: string;
+}
+
+// ── Fase 7: lavorazioni con tempo ──
+
+export interface ActivityType {
+  id: string;
+  code: string;
+  name: string;
+  /** null = vale per tutti i reparti. */
+  department: Department | null;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface WorkLog {
+  id: string;
+  client: { id: string; name: string };
+  contract: { id: string; number: string } | null;
+  position: { id: string; positionNumber: string } | null;
+  department: Department;
+  activityType: { id: string; name: string };
+  description: string | null;
+  user: { id: string; name: string };
+  startedAt: string;
+  endedAt: string | null;
+  /** null finché il timer è in corso. */
+  minutes: number | null;
+  running: boolean;
+  canEdit: boolean;
+}
+
+export interface WorkLogPage extends Page<WorkLog> {
+  totalMinutes: number;
+}
+
+/** Dove si lavora: posizione, contratto o solo cliente. */
+export interface WorkScope {
+  clientId?: string;
+  contractId?: string;
+  positionId?: string;
 }

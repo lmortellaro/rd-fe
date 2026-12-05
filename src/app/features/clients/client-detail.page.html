@@ -40,6 +40,9 @@
       }
       <p-tab value="documenti"><i class="pi pi-folder"></i> Documenti</p-tab>
       <p-tab value="cronologia"><i class="pi pi-list"></i> Cronologia</p-tab>
+      @if (auth.can('worklogs.read')) {
+        <p-tab value="lavorazioni"><i class="pi pi-stopwatch"></i> Lavorazioni</p-tab>
+      }
       @for (t of upcomingTabs; track t.value) {
         <p-tab [value]="t.value" [disabled]="true"><i [class]="t.icon"></i> {{ t.label }}</p-tab>
       }
@@ -174,6 +177,15 @@
           <p class="muted">Nessun evento</p>
         }
       </p-tabpanel>
+      @if (auth.can('worklogs.read')) {
+        <p-tabpanel value="lavorazioni">
+          @defer (on viewport) {
+            <app-work-logs-panel [scope]="{ clientId: c.id }" [target]="c.displayName + ' (tutte le pratiche)'" />
+          } @placeholder {
+            <div></div>
+          }
+        </p-tabpanel>
+      }
       @if (auth.can('audit.read')) {
         <p-tabpanel value="storico">
           @for (h of history(); track h.id) {

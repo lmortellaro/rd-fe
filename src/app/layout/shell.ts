@@ -10,12 +10,13 @@ import { DEPARTMENT_LABELS } from '../core/api/labels';
 import { AuthService } from '../core/auth/auth.service';
 import { PecSummaryService } from '../core/api/pec-summary.service';
 import { GlobalSearch } from './global-search';
+import { WorkTimer } from './work-timer';
 import { NAV } from './nav';
 import { BRAND } from '../core/theme/brand';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Badge, Button, Menu, Tooltip, GlobalSearch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Badge, Button, Menu, Tooltip, GlobalSearch, WorkTimer],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })

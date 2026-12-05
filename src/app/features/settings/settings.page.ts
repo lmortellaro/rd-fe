@@ -21,12 +21,13 @@ import { SettingsApi } from '../../core/api/settings.api';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { PageHeader } from '../../shared/page-header';
 import { DocumentCatalog } from './document-catalog';
+import { ActivityCatalog } from './activity-catalog';
 import { MailAccountDialog } from './mail-account-dialog';
 
-export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda';
+export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni';
 
 /** Chiavi salvate da ciascuna sezione (ogni sezione ha il suo "Salva"). */
-const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti'>, SettingKey[]> = {
+const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni'>, SettingKey[]> = {
   contratti: ['contracts.withdrawal_days', 'documents.upload_link_days'],
   pagamenti: [
     'payments.grace_days',
@@ -65,6 +66,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti'>, Settin
     PageHeader,
     MailAccountDialog,
     DocumentCatalog,
+    ActivityCatalog,
   ],
   templateUrl: './settings.page.html',
   styles: `
@@ -136,7 +138,7 @@ export class SettingsPage {
     });
   }
 
-  protected save(section: Exclude<SettingsTab, 'caselle' | 'documenti'>) {
+  protected save(section: Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni'>) {
     this.error.set(null);
     const body = Object.fromEntries(SECTION_KEYS[section].map((k) => [k, this.form[k]])) as Partial<SettingValues>;
     this.saving.set(section);

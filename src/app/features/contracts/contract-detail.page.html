@@ -95,6 +95,9 @@
       @if (canReadPec) {
         <p-tab value="pec"><i class="pi pi-at"></i> PEC</p-tab>
       }
+      @if (auth.can('worklogs.read')) {
+        <p-tab value="lavorazioni"><i class="pi pi-stopwatch"></i> Lavorazioni</p-tab>
+      }
       <p-tab value="stato"><i class="pi pi-history"></i> Stato</p-tab>
     </p-tablist>
     <p-tabpanels>
@@ -268,6 +271,20 @@
           <app-pec-panel [contractId]="c.id" [sendable]="c.status === 'ATTIVO'" />
         }
       </p-tabpanel>
+
+      @if (auth.can('worklogs.read')) {
+        <p-tabpanel value="lavorazioni">
+          @defer (on viewport) {
+            <app-work-logs-panel
+              [scope]="{ contractId: c.id }"
+              [target]="'Contratto ' + c.number + ' · ' + c.client.displayName"
+              [readonlyReason]="c.status === 'ATTIVO' ? null : 'Contratto non attivo: le lavorazioni sono ferme'"
+            />
+          } @placeholder {
+            <div></div>
+          }
+        </p-tabpanel>
+      }
 
       <p-tabpanel value="stato">
         <p-table [value]="c.statusHistory" size="small">

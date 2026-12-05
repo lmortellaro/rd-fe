@@ -49,6 +49,7 @@ import type {
 } from '../../core/api/models';
 import { PositionsApi } from '../../core/api/positions.api';
 import { AuthService } from '../../core/auth/auth.service';
+import { WorkLogsPanel } from '../../shared/work-logs-panel';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { fromIsoDate, toIsoDate } from '../../shared/dates';
 import { DashPipe } from '../../shared/empty-dash.pipe';
@@ -76,6 +77,7 @@ interface Prompt {
     EmailsPanel,
     PecPanel,
     PaymentsPanel,
+    WorkLogsPanel,
   ],
   templateUrl: './contract-detail.page.html',
   styles: `

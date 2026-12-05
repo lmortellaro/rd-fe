@@ -98,6 +98,17 @@
     </div>
   </div>
 
+  @if (auth.can('worklogs.read')) {
+    <div class="panel mt-3">
+      <h4>Lavorazioni</h4>
+      <app-work-logs-panel
+        [scope]="{ positionId: p.id }"
+        [target]="'Posizione ' + p.positionNumber + ' · ' + p.client.displayName"
+        [readonlyReason]="p.contract.status === 'ATTIVO' ? null : 'Contratto non attivo: le lavorazioni sono ferme'"
+      />
+    </div>
+  }
+
   <div class="panel mt-3">
     <h4>Storico stato</h4>
     <p-table [value]="p.statusHistory" size="small">

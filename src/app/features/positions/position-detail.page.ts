@@ -29,6 +29,7 @@ import { LendersApi } from '../../core/api/lenders.api';
 import type { ClientListItem, ClosureOutcome, GuaranteeType, Lender, PositionDetail } from '../../core/api/models';
 import { PositionsApi } from '../../core/api/positions.api';
 import { AuthService } from '../../core/auth/auth.service';
+import { WorkLogsPanel } from '../../shared/work-logs-panel';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { toIsoDate } from '../../shared/dates';
 import { DashPipe } from '../../shared/empty-dash.pipe';
@@ -43,7 +44,7 @@ const OUTCOMES_WITH_AMOUNT: ClosureOutcome[] = ['SALDATA', 'STRALCIATA', 'RISTRU
   selector: 'app-position-detail',
   imports: [
     DatePipe, FormsModule, RouterLink, AutoComplete, Button, DatePicker, Dialog, InputNumber, InputText, Message, Select,
-    TableModule, Tag, Textarea, PageHeader, DashPipe, EurPipe, PositionDialog,
+    TableModule, Tag, Textarea, PageHeader, DashPipe, EurPipe, PositionDialog, WorkLogsPanel,
   ],
   templateUrl: './position-detail.page.html',
   styles: `
