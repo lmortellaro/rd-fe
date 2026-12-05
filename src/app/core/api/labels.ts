@@ -322,6 +322,8 @@ export const PEC_CORRELATION_LABELS: Record<PecCorrelation, string> = {
   MITTENTE: 'Mittente (creditore con una sola pratica aperta)',
   CODICE_FISCALE: 'Codice fiscale nel testo',
   MANUALE: 'Smistata a mano',
+  NUMERO_PRATICA: 'Numero di contratto o di pratica nel testo',
+  MITTENTE_CLIENTE: 'Mittente (PEC o email del cliente)',
 };
 export const PEC_RECEIPT_LABELS: Record<string, string> = {
   ACCETTAZIONE: 'Accettazione',

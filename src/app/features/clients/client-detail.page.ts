@@ -26,6 +26,7 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { DashPipe } from '../../shared/empty-dash.pipe';
 import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
+import { ClientDocuments } from './client-documents';
 
 /**
  * Scheda cliente. Le tab Documenti/PEC/Lavorazioni si attivano nelle fasi successive:
@@ -33,7 +34,7 @@ import { PageHeader } from '../../shared/page-header';
  */
 @Component({
   selector: 'app-client-detail',
-  imports: [DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe],
+  imports: [DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
@@ -78,7 +79,6 @@ export class ClientDetailPage {
   };
 
   protected readonly upcomingTabs = [
-    { value: 'documenti', label: 'Documenti', icon: 'pi pi-folder', phase: 4 },
     { value: 'pec', label: 'PEC', icon: 'pi pi-envelope', phase: 5 },
     { value: 'lavorazioni', label: 'Lavorazioni', icon: 'pi pi-stopwatch', phase: 7 },
   ];

@@ -38,6 +38,7 @@
         <p-tab value="posizioni"><i class="pi pi-briefcase"></i> Posizioni ({{ positions().length }})</p-tab>
         <p-tab value="garanzie"><i class="pi pi-link"></i> Garanzie ({{ guarantees().length }})</p-tab>
       }
+      <p-tab value="documenti"><i class="pi pi-folder"></i> Documenti</p-tab>
       <p-tab value="cronologia"><i class="pi pi-list"></i> Cronologia</p-tab>
       @for (t of upcomingTabs; track t.value) {
         <p-tab [value]="t.value" [disabled]="true"><i [class]="t.icon"></i> {{ t.label }}</p-tab>
@@ -151,6 +152,9 @@
           </p-table>
         </p-tabpanel>
       }
+      <p-tabpanel value="documenti">
+        <app-client-documents [clientId]="id()" />
+      </p-tabpanel>
       <p-tabpanel value="cronologia">
         @for (t of timeline(); track t.id) {
           <div class="tl-row">

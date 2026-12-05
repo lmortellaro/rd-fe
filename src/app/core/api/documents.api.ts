@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { toParams } from './http-params';
 import type {
+  ClientDocumentItem,
   DocumentItem,
+  DocumentPlacement,
   PageSpec,
   DocumentKit,
   DocumentRequestsSummary,
@@ -93,6 +95,14 @@ export class DocumentsApi {
 
   listForContract(contractId: string) {
     return this.http.get<DocumentItem[]>(`/api/v1/contracts/${contractId}/documents`);
+  }
+  /** Tutti i documenti del cliente (anche quelli non legati a un contratto). */
+  listForClient(clientId: string) {
+    return this.http.get<ClientDocumentItem[]>(`/api/v1/clients/${clientId}/documents`);
+  }
+  /** Tipo e collocazione (cliente, contratto o posizione). */
+  catalog(id: string, body: DocumentPlacement) {
+    return this.http.patch<DocumentItem>(`/api/v1/documents/${id}`, body);
   }
   content(id: string) {
     return this.http.get(`/api/v1/documents/${id}/content`, { responseType: 'blob' });

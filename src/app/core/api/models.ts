@@ -789,7 +789,7 @@ export interface RescheduleResult {
 
 export type PecDirection = 'OUT' | 'IN';
 export type PecStatus = 'IN_CODA' | 'INVIATA' | 'ACCETTATA' | 'CONSEGNATA' | 'ERRORE' | 'RICEVUTA' | 'DA_CLASSIFICARE';
-export type PecCorrelation = 'RISPOSTA' | 'CODICE' | 'MITTENTE' | 'CODICE_FISCALE' | 'MANUALE';
+export type PecCorrelation = 'RISPOSTA' | 'CODICE' | 'MITTENTE' | 'CODICE_FISCALE' | 'MANUALE' | 'NUMERO_PRATICA' | 'MITTENTE_CLIENTE';
 
 export interface PecItem {
   id: string;
@@ -818,11 +818,41 @@ export interface PecItem {
   createdAt: string;
 }
 
+export interface PecAttachmentItem {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  documentId: string | null;
+  /** Catalogazione del documento nato dall'allegato (null finché non è importato). */
+  document?: {
+    type: { id: string; name: string } | null;
+    contract: { id: string; number: string } | null;
+    position: { id: string; positionNumber: string } | null;
+    status: DocumentStatus;
+  } | null;
+}
+
+/** Tipo e collocazione di un documento del cliente (null = togli). */
+export interface DocumentPlacement {
+  typeId?: string | null;
+  contractId?: string | null;
+  positionId?: string | null;
+}
+
+/** Documento nella scheda cliente: con il contratto e la posizione a cui è collegato. */
+export interface ClientDocumentItem extends DocumentItem {
+  contract: { id: string; number: string } | null;
+  position: { id: string; positionNumber: string; lenderName: string } | null;
+}
+
 export interface PecDetail extends PecItem {
   text: string | null;
   messageId: string | null;
   hasRaw: boolean;
-  attachmentList: { id: string; filename: string; mime: string; size: number; documentId: string | null }[];
+  attachmentList: PecAttachmentItem[];
+  /** Corpo HTML (se il mittente l'ha inviato). */
+  html?: string | null;
   receipts: { id: string; kind: string; recipient: string | null; errorText: string | null; occurredAt: string }[];
   thread: { id: string; direction: PecDirection; subject: string; status: PecStatus; at: string }[];
 }

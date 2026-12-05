@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { toParams } from './http-params';
-import type { Page, PecDetail, PecItem, PecQuery, PecSummary, PollResult, SendPecPayload } from './models';
+import type { DocumentPlacement, Page, PecAttachmentItem, PecDetail, PecItem, PecQuery, PecSummary, PollResult, SendPecPayload } from './models';
 
 /** PEC delle pratiche: invio, posta ricevuta, smistamento. */
 @Injectable({ providedIn: 'root' })
@@ -29,6 +29,13 @@ export class PecApi {
   }
   classify(id: string, body: { clientId: string; contractId: string | null; positionId: string | null }) {
     return this.http.post<PecDetail>(`${this.base}/${id}/classify`, body);
+  }
+  /** Contenuto di un allegato per l'anteprima (anche prima dell'abbinamento). */
+  attachmentContent(id: string, attachmentId: string) {
+    return this.http.get(`${this.base}/${id}/attachments/${attachmentId}/content`, { responseType: 'blob' });
+  }
+  catalogAttachment(id: string, attachmentId: string, body: DocumentPlacement) {
+    return this.http.post<PecAttachmentItem>(`${this.base}/${id}/attachments/${attachmentId}/catalog`, body);
   }
   poll() {
     return this.http.post<PollResult>(`${this.base}/poll`, {});
