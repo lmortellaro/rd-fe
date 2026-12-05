@@ -10,6 +10,7 @@ import { DEPARTMENT_LABELS } from '../core/api/labels';
 import { AuthService } from '../core/auth/auth.service';
 import { PositionCountersService } from '../core/api/position-counters.service';
 import { PecSummaryService } from '../core/api/pec-summary.service';
+import { AgendaCountersService } from '../core/api/agenda-counters.service';
 import { GlobalSearch } from './global-search';
 import { WorkTimer } from './work-timer';
 import { NAV } from './nav';
@@ -36,9 +37,15 @@ export class Shell {
   /** Posizioni decadute da prendere in carico (solo per il reparto legale). */
   protected readonly toLegal = this.positionCounters.toLegal;
 
+  private readonly agendaCounters = inject(AgendaCountersService);
+  /** Attività di oggi e scadute (rosso se ce ne sono di scadute). */
+  protected readonly agenda = this.agendaCounters.counters;
+  protected readonly agendaTotal = this.agendaCounters.total;
+
   constructor() {
     this.pec.start();
     this.positionCounters.start();
+    this.agendaCounters.start();
   }
 
   protected readonly nav = computed(() => {

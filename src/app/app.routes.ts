@@ -56,6 +56,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/legal/legal.routes').then((m) => m.LEGAL_ROUTES),
       },
       {
+        path: 'agenda',
+        canActivate: [permissionGuard('agenda.read')],
+        loadComponent: () => import('./features/agenda/agenda.page').then((m) => m.AgendaPage),
+        title: 'Agenda',
+      },
+      {
         path: 'pec',
         canActivate: [permissionGuard('pec.read')],
         loadComponent: () => import('./features/pec/pec.page').then((m) => m.PecPage),

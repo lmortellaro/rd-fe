@@ -48,7 +48,10 @@ export type Permission =
   | 'legal.read'
   | 'legal.write'
   | 'proposals.read'
-  | 'proposals.write';
+  | 'proposals.write'
+  | 'agenda.read'
+  | 'agenda.write'
+  | 'agenda.manage';
 
 export interface Page<T> {
   items: T[];
@@ -1159,4 +1162,40 @@ export interface ProposalItem {
     proposedAmount: Money | null;
     finalAmount: Money | null;
   }[];
+}
+
+// ── Agenda (Fase 9) ──
+
+export type AgendaStatus = 'APERTA' | 'COMPLETATA' | 'ANNULLATA';
+export type AgendaPriority = 'BASSA' | 'NORMALE' | 'ALTA';
+export type AgendaRule = 'PEC_SENZA_RISPOSTA' | 'DOCUMENTO_MANCANTE' | 'RATA_ACCORDO' | 'LAVORAZIONE_LEGALE';
+
+export interface AgendaTaskItem {
+  id: string;
+  title: string;
+  description: string | null;
+  dueDate: string;
+  dueTime: string | null;
+  priority: AgendaPriority;
+  status: AgendaStatus;
+  overdue: boolean;
+  assignee: { id: string; name: string } | null;
+  department: Department | null;
+  client: { id: string; code: string; name: string } | null;
+  contract: { id: string; number: string } | null;
+  position: { id: string; code: string; positionNumber: string } | null;
+  legalCase: { id: string; code: string } | null;
+  autoRule: AgendaRule | null;
+  link: string | null;
+  completedAt: string | null;
+  completedBy: { id: string; name: string } | null;
+  outcome: string | null;
+  createdBy: { id: string; name: string } | null;
+  createdAt: string;
+  canEdit: boolean;
+}
+
+export interface AgendaCounters {
+  today: number;
+  overdue: number;
 }

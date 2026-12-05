@@ -37,6 +37,14 @@
               @if (item.badge === 'pec' && pecCount()) {
                 <p-badge [value]="pecCount()" severity="warn" class="nav-badge" />
               }
+              @if (item.badge === 'agenda' && agendaTotal()) {
+                <p-badge
+                  [value]="agendaTotal()"
+                  [severity]="agenda().overdue ? 'danger' : 'info'"
+                  class="nav-badge"
+                  [title]="agenda().overdue + ' scadute, ' + agenda().today + ' di oggi'"
+                />
+              }
               @if (item.badge === 'legal' && toLegal()) {
                 <p-badge [value]="toLegal()" severity="danger" class="nav-badge" title="Posizioni da prendere in carico" />
               }

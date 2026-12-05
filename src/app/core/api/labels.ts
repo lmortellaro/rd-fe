@@ -1,4 +1,7 @@
 import type {
+  AgendaPriority,
+  AgendaRule,
+  AgendaStatus,
   AmendmentStatus,
   SuspensionReason,
   ClosureOutcome,
@@ -410,4 +413,25 @@ export const PROPOSAL_STATUS_SEVERITY: Record<ProposalStatus, Severity> = {
   RIFIUTATA: 'danger',
   SCADUTA: 'secondary',
   RITIRATA: 'secondary',
+};
+
+// ── Agenda (Fase 9) ──
+
+export const AGENDA_STATUS_LABELS: Record<AgendaStatus, string> = {
+  APERTA: 'Da fare',
+  COMPLETATA: 'Fatta',
+  ANNULLATA: 'Annullata',
+};
+
+export const AGENDA_PRIORITY_LABELS: Record<AgendaPriority, string> = {
+  ALTA: 'Alta',
+  NORMALE: 'Normale',
+  BASSA: 'Bassa',
+};
+
+export const AGENDA_RULE_LABELS: Record<AgendaRule, string> = {
+  PEC_SENZA_RISPOSTA: 'PEC senza risposta',
+  DOCUMENTO_MANCANTE: 'Documenti mancanti',
+  RATA_ACCORDO: "Rata dell'accordo",
+  LAVORAZIONE_LEGALE: 'Lavorazione legale in scadenza',
 };
