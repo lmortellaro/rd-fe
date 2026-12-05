@@ -238,6 +238,7 @@ export const TEMPLATE_KIND_LABELS: Record<DocumentTemplateKind, string> = {
   PIANO_RATEALE: 'Piano rateale',
   EMAIL: 'Email',
   PEC: 'PEC',
+  RIEPILOGO_CHIUSURA: 'Riepilogo chiusura',
 };
 
 export const SIGNATURE_STATUS_LABELS: Record<SignatureStatus, string> = {

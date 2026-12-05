@@ -25,6 +25,8 @@ export type Permission =
   // Fase 3
   | 'templates.manage'
   | 'contracts.withdraw'
+  // Fase 10
+  | 'contracts.close'
   // Anagrafiche: posizioni per creditore / società di recupero
   | 'positions.export'
   // Fase 4
@@ -422,7 +424,7 @@ export interface SearchResult {
 
 // ── Fase 3: modelli, documenti, firma OTP ───────────────────────────────────
 
-export type DocumentTemplateKind = 'CONTRATTO' | 'INTEGRAZIONE' | 'PROPOSTA' | 'PIANO_RATEALE' | 'EMAIL' | 'PEC';
+export type DocumentTemplateKind = 'CONTRATTO' | 'INTEGRAZIONE' | 'PROPOSTA' | 'PIANO_RATEALE' | 'EMAIL' | 'PEC' | 'RIEPILOGO_CHIUSURA';
 
 export interface TemplateItem {
   id: string;
@@ -1211,7 +1213,9 @@ export type NotificationType =
   | 'contract.suspended'
   | 'contract.resumed'
   | 'agenda.assigned'
-  | 'agenda.auto';
+  | 'agenda.auto'
+  | 'contract.closable'
+  | 'contract.closed';
 
 export interface NotificationItem {
   id: string;
@@ -1278,4 +1282,43 @@ export interface ClientSituation extends SituationSignal {
   pec: { awaitingReply: number; overdue: number } | null;
   legal: { openCases: number; openWorks: number; overdueWorks: number; nextWork: { title: string; dueDate: string; legalCaseId: string } | null } | null;
   time: { totalMinutes: number; last30DaysMinutes: number; byDepartment: { department: Department; minutes: number }[]; lastActivityAt: string | null } | null;
+}
+
+// Fase 10a: chiusura della pratica
+export interface ClosurePosition {
+  id: string;
+  code: string;
+  positionNumber: string;
+  lender: string;
+  status: PositionStatus;
+  outcome: ClosureOutcome | null;
+  initialAmount: Money;
+  finalAmount: Money | null;
+  saving: Money | null;
+  savingPct: number | null;
+  closedAt: string | null;
+}
+
+export interface ClosureSummary {
+  contractId: string;
+  number: string;
+  client: { id: string; code: string; displayName: string };
+  phase: ContractPhase;
+  status: ContractStatus;
+  signedAt: string | null;
+  closedAt: string | null;
+  closedBy: { id: string; name: string } | null;
+  closureNotes: string | null;
+  documentId: string | null;
+  durationDays: number | null;
+  durationLabel: string | null;
+  canClose: boolean;
+  blockers: string[];
+  warnings: string[];
+  positions: ClosurePosition[];
+  totals: { positions: number; defined: number; initialDebt: Money; definedAmount: Money; saving: Money; savingPct: number };
+  time: { totalMinutes: number; byDepartment: { department: Department; minutes: number }[] };
+  activities: { name: string; count: number; minutes: number }[];
+  legalWorks: { title: string; type: string; completedAt: string | null; outcome: string | null }[];
+  fees: { total: Money; paid: Money; residual: Money };
 }

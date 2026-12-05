@@ -20,6 +20,7 @@ import { DocumentsPanel, UPLOAD_ACCEPT } from './documents-panel';
 import { PaymentsPanel } from '../payments/payments-panel';
 import { EmailsPanel } from './emails-panel';
 import { PecPanel } from './pec-panel';
+import { ClosurePanel } from './closure-panel';
 import {
   AMENDMENT_STATUS_LABELS,
   CONTRACT_PHASE_LABELS,
@@ -75,6 +76,7 @@ interface Prompt {
     PositionRef, DatePipe, FormsModule, RouterLink, Button, DatePicker, Dialog, Message, TableModule, Tabs, TabList, Tab, TabPanels,
     TabPanel, Tag, Textarea, InputText, Select, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
     DocumentsPanel,
+    ClosurePanel,
     EmailsPanel,
     PecPanel,
     PaymentsPanel,

@@ -16,6 +16,8 @@ const ICONS: Record<string, string> = {
   'contract.resumed': 'pi pi-play-circle',
   'agenda.assigned': 'pi pi-calendar-plus',
   'agenda.auto': 'pi pi-bolt',
+  'contract.closable': 'pi pi-flag',
+  'contract.closed': 'pi pi-check-circle',
 };
 
 /** Tempo trascorso in parole: "adesso", "5 min fa", "3 h fa", "ieri", poi la data. */

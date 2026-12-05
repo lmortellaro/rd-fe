@@ -5,6 +5,7 @@ import { toParams } from './http-params';
 import type {
   SuspensionReason,
   CatalogItem,
+  ClosureSummary,
   ContractDetail,
   ContractListItem,
   ContractPhase,
@@ -134,6 +135,27 @@ export class ContractsApi {
   }
   cancelAmendment(id: string, reason: string) {
     return this.http.post<ContractDetail>(`/api/v1/amendments/${id}/cancel`, { reason });
+  }
+}
+
+/** Fase 10a: chiusura della pratica con riepilogo PDF. */
+@Injectable({ providedIn: 'root' })
+export class ClosureApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/v1/contracts';
+
+  summary(contractId: string) {
+    return this.http.get<ClosureSummary>(`${this.base}/${contractId}/closure`);
+  }
+  /** Riepilogo archiviato se la pratica è chiusa, altrimenti anteprima. */
+  pdf(contractId: string) {
+    return this.http.get(`${this.base}/${contractId}/closure/pdf`, { responseType: 'blob' });
+  }
+  close(contractId: string, body: { notes?: string | null; sendEmail: boolean }) {
+    return this.http.post<ClosureSummary>(`${this.base}/${contractId}/close`, body);
+  }
+  reopen(contractId: string, reason: string) {
+    return this.http.post<ClosureSummary>(`${this.base}/${contractId}/reopen`, { reason });
   }
 }
 

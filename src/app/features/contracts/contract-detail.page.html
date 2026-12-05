@@ -69,6 +69,11 @@
     <p-message severity="error" class="mb-3">
       Contratto {{ L.status[c.status].toLowerCase() }}{{ c.cancelledAt ? ' il ' + (c.cancelledAt | date: 'dd/MM/yyyy') : '' }}{{ c.withdrawnAt ? ' (recesso comunicato il ' + (c.withdrawnAt | date: 'dd/MM/yyyy') + ')' : '' }}: nessuna lavorazione è possibile.
     </p-message>
+  } @else if (c.phase === 'CHIUSA') {
+    <p-message severity="success" class="mb-3" icon="pi pi-check-circle">
+      Pratica chiusa il {{ c.closedAt | date: 'dd/MM/yyyy' }}: le lavorazioni sono concluse. Riepilogo finale e riapertura nella scheda
+      <a href="javascript:void(0)" (click)="tab.set('chiusura')">Chiusura</a>.
+    </p-message>
   } @else if (c.phase === 'BOZZA' && c.positionsCount === 0) {
     <p-message severity="warn" class="mb-3">Aggiungi almeno una posizione prima di registrare la firma.</p-message>
   } @else if (c.phase === 'IN_FIRMA') {
@@ -97,6 +102,9 @@
       }
       @if (auth.can('worklogs.read')) {
         <p-tab value="lavorazioni"><i class="pi pi-stopwatch"></i> Lavorazioni</p-tab>
+      }
+      @if (c.signedAt) {
+        <p-tab value="chiusura"><i class="pi pi-flag"></i> Chiusura</p-tab>
       }
       <p-tab value="stato"><i class="pi pi-history"></i> Stato</p-tab>
     </p-tablist>
@@ -282,6 +290,14 @@
             />
           } @placeholder {
             <div></div>
+          }
+        </p-tabpanel>
+      }
+
+      @if (c.signedAt) {
+        <p-tabpanel value="chiusura">
+          @if (tab() === 'chiusura') {
+            <app-closure-panel [contractId]="c.id" (changed)="refresh()" />
           }
         </p-tabpanel>
       }
