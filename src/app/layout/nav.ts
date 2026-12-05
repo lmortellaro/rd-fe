@@ -28,7 +28,10 @@ export const NAV: NavSection[] = [
   },
   {
     title: 'Anagrafiche',
-    items: [{ label: 'Finanziarie', icon: 'pi pi-building-columns', link: '/finanziarie', permission: 'lenders.read' }],
+    items: [
+      { label: 'Finanziarie', icon: 'pi pi-building-columns', link: '/finanziarie', permission: 'lenders.read' },
+      { label: 'Recupero crediti', icon: 'pi pi-money-bill', link: '/recupero-crediti', permission: 'lenders.read' },
+    ],
   },
   {
     title: 'Analisi',

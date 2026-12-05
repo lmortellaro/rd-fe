@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { map } from 'rxjs';
 import { toParams } from './http-params';
 import type {
   ClosureOutcome,
@@ -11,6 +12,7 @@ import type {
   PositionDetail,
   PositionListItem,
   PositionStatus,
+  PositionsSummary,
   ProductType,
   SearchResult,
   TimelineItem,
@@ -20,9 +22,14 @@ export interface PositionsQuery extends PageQuery {
   clientId?: string;
   contractId?: string;
   lenderId?: string;
+  /** Società di recupero che ha in carico la posizione oggi. */
+  agencyId?: string;
   status?: PositionStatus;
+  productType?: ProductType;
   open?: boolean;
 }
+
+export type PositionsFilter = Omit<PositionsQuery, 'page' | 'pageSize'>;
 
 export interface PositionPayload {
   lenderId: string;
@@ -38,6 +45,19 @@ export interface PositionPayload {
 @Injectable({ providedIn: 'root' })
 export class PositionsApi {
   private readonly http = inject(HttpClient);
+
+  /** Conteggi per stato e totali con gli stessi filtri dell'elenco. */
+  summary(filter: PositionsFilter) {
+    return this.http.get<PositionsSummary>('/api/v1/positions/summary', { params: toParams(filter) });
+  }
+
+  /** Excel o CSV con i filtri correnti; il nome del file arriva dal BE. */
+  export(filter: PositionsFilter, format: 'xlsx' | 'csv') {
+    const { page: _p, pageSize: _s, ...rest } = filter as PositionsQuery;
+    return this.http
+      .get('/api/v1/positions/export', { params: toParams({ ...rest, format }), responseType: 'blob', observe: 'response' })
+      .pipe(map((res) => ({ blob: res.body!, filename: filenameFrom(res.headers.get('Content-Disposition')) ?? `posizioni.${format}` })));
+  }
   private readonly base = '/api/v1/positions';
 
   list(query: PositionsQuery) {
@@ -94,4 +114,12 @@ export class SearchApi {
   search(q: string) {
     return this.http.get<SearchResult>('/api/v1/search', { params: toParams({ q }) });
   }
+}
+
+/** Nome del file da Content-Disposition (preferisce filename* in UTF-8). */
+export function filenameFrom(header: string | null): string | null {
+  if (!header) return null;
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (star) return decodeURIComponent(star[1]);
+  return /filename="([^"]+)"/i.exec(header)?.[1] ?? null;
 }

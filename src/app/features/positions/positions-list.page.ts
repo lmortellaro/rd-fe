@@ -26,7 +26,7 @@ import { PageHeader } from '../../shared/page-header';
       <div class="filters">
         <p-iconfield class="search">
           <p-inputicon class="pi pi-search" />
-          <input pInputText type="search" class="w-full" placeholder="Numero posizione" (input)="search$.next($any($event.target).value)" />
+          <input pInputText type="search" class="w-full" placeholder="Numero posizione, cliente o codice cliente" (input)="search$.next($any($event.target).value)" />
         </p-iconfield>
         <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="query().status" (ngModelChange)="patch({ status: $event ?? undefined })" placeholder="Stato" [showClear]="true" />
         <label class="flex items-center gap-2 nowrap">

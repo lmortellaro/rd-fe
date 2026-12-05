@@ -30,7 +30,7 @@
   <div class="panel mb-3">
     <dl class="kv">
       <div><dt>Cliente</dt><dd><a [routerLink]="['/clienti', p.client.id]">{{ p.client.displayName }}</a></dd></div>
-      <div><dt>Creditore</dt><dd>{{ p.lender.name }}</dd></div>
+      <div><dt>Creditore</dt><dd><a [routerLink]="['/finanziarie', p.lender.id]">{{ p.lender.name }}</a></dd></div>
       <div><dt>Tipo</dt><dd>{{ L.product[p.productType] }}</dd></div>
       <div><dt>Contratto</dt><dd><a [routerLink]="['/contratti', p.contract.id]">{{ p.contract.number }}</a></dd></div>
       <div><dt>Importo iniziale</dt><dd>{{ p.initialAmount | eur }}</dd></div>
@@ -88,7 +88,7 @@
       <p-table [value]="p.collectionAgencies" size="small">
         <ng-template #body let-a>
           <tr>
-            <td>{{ a.agency.name }}@if (!a.toDate) { <p-tag value="attuale" severity="info" class="ml-2" /> }</td>
+            <td><a [routerLink]="['/recupero-crediti', a.agency.id]">{{ a.agency.name }}</a>@if (!a.toDate) { <p-tag value="attuale" severity="info" class="ml-2" /> }</td>
             <td>{{ a.fromDate | date: 'dd/MM/yyyy' }} → {{ a.toDate ? (a.toDate | date: 'dd/MM/yyyy') : 'oggi' }}</td>
             <td class="muted">{{ a.externalReference | dash }}</td>
           </tr>

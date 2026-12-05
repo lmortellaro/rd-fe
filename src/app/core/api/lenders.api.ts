@@ -5,6 +5,8 @@ import type { Lender, LenderKind, Page, PageQuery } from './models';
 
 export interface LendersQuery extends PageQuery {
   kind?: LenderKind;
+  /** Tutti i tipi tranne questo. */
+  excludeKind?: LenderKind;
   archived?: boolean;
 }
 

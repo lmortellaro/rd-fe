@@ -43,7 +43,27 @@ export const routes: Routes = [
         path: 'finanziarie',
         canActivate: [permissionGuard('lenders.read')],
         loadComponent: () => import('./features/lenders/lenders.page').then((m) => m.LendersPage),
+        data: { mode: 'creditori' },
         title: 'Finanziarie',
+      },
+      {
+        path: 'finanziarie/:id',
+        canActivate: [permissionGuard('lenders.read')],
+        loadComponent: () => import('./features/lenders/lender-detail.page').then((m) => m.LenderDetailPage),
+        title: 'Finanziaria',
+      },
+      {
+        path: 'recupero-crediti',
+        canActivate: [permissionGuard('lenders.read')],
+        loadComponent: () => import('./features/lenders/lenders.page').then((m) => m.LendersPage),
+        data: { mode: 'recupero' },
+        title: 'Recupero crediti',
+      },
+      {
+        path: 'recupero-crediti/:id',
+        canActivate: [permissionGuard('lenders.read')],
+        loadComponent: () => import('./features/lenders/lender-detail.page').then((m) => m.LenderDetailPage),
+        title: 'Società di recupero',
       },
       {
         path: 'admin/utenti',

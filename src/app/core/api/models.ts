@@ -24,7 +24,9 @@ export type Permission =
   | 'payments.read'
   // Fase 3
   | 'templates.manage'
-  | 'contracts.withdraw';
+  | 'contracts.withdraw'
+  // Anagrafiche: posizioni per creditore / società di recupero
+  | 'positions.export';
 
 export interface Page<T> {
   items: T[];
@@ -455,4 +457,13 @@ export interface PublicSignatureInfo {
   sendsLeft: number;
   attemptsLeft: number;
   signedAt: string | null;
+}
+
+/** Totali delle posizioni che rispondono ai filtri (GET /positions/summary). */
+export interface PositionsSummary {
+  total: number;
+  open: number;
+  byStatus: Record<PositionStatus, number>;
+  initialAmount: Money;
+  residualDebt: Money;
 }
