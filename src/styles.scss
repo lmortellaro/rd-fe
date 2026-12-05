@@ -93,3 +93,13 @@ a { color: var(--p-primary-color); }
   .p-select, .p-multiselect, .p-datepicker, .p-inputnumber, .p-autocomplete, .p-password { width: 100%; }
 }
 p-message { display: block; }
+
+/*
+ * Regola del brand: un bottone non va MAI su due righe. Il testo resta su una riga (il bottone si
+ * allarga) e, se non c'è spazio, è il contenitore ad andare a capo portando il bottone sotto.
+ */
+.p-button, .p-button-label { white-space: nowrap; }
+.p-button { flex-shrink: 0; }
+p-button, p-splitbutton { flex-shrink: 0; }
+.p-dialog-footer { flex-wrap: wrap; row-gap: 0.5rem; }
+.p-dialog-footer .p-button { margin: 0; }

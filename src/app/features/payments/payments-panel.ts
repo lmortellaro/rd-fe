@@ -203,7 +203,7 @@ import { RescheduleDialog } from './reschedule-dialog';
     .card { border: 1px solid var(--p-surface-200); border-radius: 10px; padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
     .card strong { font-size: 1.15rem; }
     .card.alert { border-color: var(--p-red-300); background: var(--p-red-50); }
-    .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
     .head h4 { margin: 0; }
     .head-actions { display: flex; gap: 0.5rem; }
     .mt-4 { margin-top: 1.75rem; }

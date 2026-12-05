@@ -24,7 +24,7 @@ import { BRAND } from '../../core/theme/brand';
     <input #fileInput type="file" hidden [accept]="accept" (change)="fileChosen($event)" />
     <div class="page">
       <header class="top">
-        <div class="brand"><img class="mark" [src]="brand.logo.mark" alt="" /> {{ info()?.companyName ?? 'Documenti' }}</div>
+        <div class="brand"><img class="logo" [src]="brand.logo.full" [alt]="info()?.companyName ?? brand.name" /></div>
       </header>
 
       <main class="card">
@@ -109,7 +109,7 @@ import { BRAND } from '../../core/theme/brand';
     .page { max-width: 760px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
     .top { padding: 0.5rem 0; }
     .brand { font-family: var(--rd-font-display); letter-spacing: var(--rd-font-display-tracking); color: var(--rd-night); font-size: 1.2rem; font-weight: 700; display: flex; gap: 0.5rem; align-items: center; }
-    .brand .mark { width: 32px; height: 32px; }
+    .brand .logo { height: 40px; width: auto; }
     .card { background: var(--p-surface-0); border-radius: 14px; padding: 1.5rem; box-shadow: 0 6px 24px rgb(0 0 0 / 0.06); }
     h1 { font-size: 1.3rem; margin: 0 0 0.25rem; }
     .progress { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0; }

@@ -72,7 +72,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti'>, Settin
     .hint { font-size: 0.85rem; }
     .row { display: flex; flex-direction: row; align-items: center; gap: 0.6rem; }
     label.row { font-weight: 400; cursor: pointer; padding-bottom: 0.6rem; }
-    .actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+    .actions { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
     .dunning td { vertical-align: middle; }
     .status { display: flex; flex-direction: column; gap: 0.15rem; }
     .err { color: var(--p-red-600); font-size: 0.8rem; max-width: 22rem; }

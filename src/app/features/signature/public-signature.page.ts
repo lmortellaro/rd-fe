@@ -25,7 +25,7 @@ import { BRAND } from '../../core/theme/brand';
   template: `
     <div class="page">
       <header class="top">
-        <div class="brand"><img class="mark" [src]="brand.logo.mark" alt="" /> {{ info()?.companyName ?? 'Firma elettronica' }}</div>
+        <div class="brand"><img class="logo" [src]="brand.logo.full" [alt]="info()?.companyName ?? brand.name" /></div>
       </header>
 
       <main class="card">
@@ -133,7 +133,7 @@ import { BRAND } from '../../core/theme/brand';
     .page { max-width: 900px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
     .top { padding: 0.5rem 0; }
     .brand { font-family: var(--rd-font-display); letter-spacing: var(--rd-font-display-tracking); color: var(--rd-night); font-size: 1.2rem; font-weight: 700; display: flex; gap: 0.5rem; align-items: center; }
-    .brand .mark { width: 32px; height: 32px; }
+    .brand .logo { height: 40px; width: auto; }
     .card { background: var(--p-surface-0); border-radius: 14px; padding: 1.5rem; box-shadow: 0 6px 24px rgb(0 0 0 / 0.06); }
     h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
     .step { border-top: 1px solid var(--p-surface-200); padding-top: 1rem; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }

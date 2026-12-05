@@ -150,7 +150,7 @@ interface KitForm {
   styles: `
     .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
     @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
-    .head { display: flex; justify-content: space-between; align-items: center; }
+    .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
     h3 { margin: 0; font-size: 1.05rem; }
     .hint { font-size: 0.85rem; }
     .kit { border: 1px solid var(--p-surface-200); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; cursor: pointer; }

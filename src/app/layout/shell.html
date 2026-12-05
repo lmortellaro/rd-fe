@@ -1,12 +1,11 @@
 <div class="shell" [class.collapsed]="collapsed()">
   <aside class="sidebar">
     <div class="brand">
-      <img class="mark" [src]="brand.logo.markOnDark" alt="" />
-      @if (!collapsed()) {
-        <span class="brand-text">
-          <span class="brand-name rd-display">{{ brand.name }}</span>
-          <small>Gestionale</small>
-        </span>
+      <!-- Il logo contiene già il pittogramma: con il menu compresso si mostra solo quello. -->
+      @if (collapsed()) {
+        <img class="mark" [src]="brand.logo.markOnDark" [alt]="brand.name" />
+      } @else {
+        <img class="logo" [src]="brand.logo.fullOnDark" [alt]="brand.name" />
       }
     </div>
     <nav>

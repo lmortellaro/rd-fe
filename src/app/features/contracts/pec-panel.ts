@@ -27,7 +27,8 @@ import { PecTable } from '../pec/pec-table';
     <app-pec-compose-dialog [(visible)]="composeOpen" [contractId]="contractId()" [replyTo]="replyTo()" (sent)="sent()" />
   `,
   styles: `
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem 1rem; flex-wrap: wrap; }
+    .head p { flex: 1 1 24rem; }
     .head p { margin: 0 0 0.75rem; }
     .head p-button { flex-shrink: 0; }
   `,
