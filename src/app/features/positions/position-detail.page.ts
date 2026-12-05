@@ -95,7 +95,7 @@ export class PositionDetailPage {
 
   protected accelerated(p: PositionDetail) {
     this.position.set(p);
-    this.messages.add({ severity: 'success', summary: 'Decadenza registrata', detail: `Posizione ${p.positionNumber} passata al reparto legale` });
+    this.messages.add({ severity: 'success', summary: 'Decadenza registrata', detail: `Posizione ${p.code} passata al reparto legale` });
   }
 
   protected readonly currentAgency = computed(() => this.position()?.collectionAgencies.find((a) => !a.toDate) ?? null);

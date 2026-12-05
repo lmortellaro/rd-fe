@@ -28,6 +28,7 @@ import { DashPipe } from '../../shared/empty-dash.pipe';
 import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
 import { ClientDocuments } from './client-documents';
+import { PositionRef } from '../../shared/position-ref';
 
 /**
  * Scheda cliente. Le tab Documenti/PEC/Lavorazioni si attivano nelle fasi successive:
@@ -35,7 +36,7 @@ import { ClientDocuments } from './client-documents';
  */
 @Component({
   selector: 'app-client-detail',
-  imports: [DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel],
+  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }

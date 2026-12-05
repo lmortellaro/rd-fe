@@ -78,8 +78,8 @@ export class GlobalSearch {
           icon: 'pi pi-briefcase',
           items: r.positions.map((p) => ({
             link: ['/posizioni', p.id],
-            label: p.positionNumber,
-            detail: `${p.lenderName} · ${p.clientName} · ${POSITION_STATUS_LABELS[p.status]}`,
+            label: p.code,
+            detail: `${p.lenderName} n. ${p.positionNumber} · ${p.clientName} · ${POSITION_STATUS_LABELS[p.status]}`,
           })),
         },
       ];

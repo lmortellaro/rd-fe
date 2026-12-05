@@ -169,11 +169,11 @@
         }
         <p-table [value]="positions()" [rowHover]="true" size="small">
           <ng-template #header>
-            <tr><th>Numero</th><th>Creditore</th><th>Tipo</th><th class="num">Iniziale</th><th class="num">Residuo</th><th>Recupero</th><th>Stato</th></tr>
+            <tr><th>Posizione</th><th>Creditore</th><th>Tipo</th><th class="num">Iniziale</th><th class="num">Residuo</th><th>Recupero</th><th>Stato</th></tr>
           </ng-template>
           <ng-template #body let-p>
             <tr class="clickable" (click)="openPosition(p)">
-              <td class="mono">{{ p.positionNumber }}</td>
+              <td><app-position-ref [position]="p" [link]="false" /></td>
               <td>{{ p.lender.name }}</td>
               <td>{{ L.product[p.productType] }}</td>
               <td class="num">{{ p.initialAmount | eur }}</td>
@@ -183,7 +183,7 @@
                 <p-tag [value]="L.pos[p.status]" [severity]="$any(L.posSev[p.status])" />
                 @if (p.amendmentId && amendmentSeq().get(p.amendmentId); as a) {
                   @if (a.status !== 'FIRMATA') {
-                    <small class="muted"> · integrazione n. {{ a.seq }} ({{ L.amendment[a.status].toLowerCase() }})</small>
+                    <small class="muted"> · integrazione <span class="mono">{{ a.code }}</span> ({{ L.amendment[a.status].toLowerCase() }})</small>
                   }
                 }
               </td>
@@ -198,7 +198,7 @@
           <div class="amendment">
             <header>
               <div>
-                <strong>Integrazione n. {{ a.seq }}</strong>
+                <strong>Integrazione <span class="mono">{{ a.code }}</span></strong>
                 <p-tag class="ml-2" [value]="L.amendment[a.status]" [severity]="a.status === 'FIRMATA' ? 'success' : a.status === 'ANNULLATA' ? 'secondary' : 'warn'" />
                 <div class="muted">{{ a.reason }}</div>
               </div>

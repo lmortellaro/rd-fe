@@ -120,11 +120,11 @@
         <p-tabpanel value="posizioni">
           <p-table [value]="positions()" [rowHover]="true" size="small">
             <ng-template #header>
-              <tr><th>Numero</th><th>Creditore</th><th class="num">Residuo</th><th>Recupero</th><th>Contratto</th><th>Stato</th></tr>
+              <tr><th>Posizione</th><th>Creditore</th><th class="num">Residuo</th><th>Recupero</th><th>Contratto</th><th>Stato</th></tr>
             </ng-template>
             <ng-template #body let-p>
               <tr class="clickable" (click)="go('/posizioni', p.id)">
-                <td class="mono">{{ p.positionNumber }}</td>
+                <td><app-position-ref [position]="p" [link]="false" /></td>
                 <td>{{ p.lender.name }}</td>
                 <td class="num">{{ p.residualDebt | eur }}</td>
                 <td>{{ p.collectionAgency?.name | dash }}</td>
@@ -144,7 +144,7 @@
             <ng-template #body let-g>
               <tr class="clickable" (click)="go('/posizioni', g.position.id)">
                 <td>{{ g.position.client.displayName }}</td>
-                <td class="mono">{{ g.position.positionNumber }}</td>
+                <td><app-position-ref [position]="g.position" [link]="false" /></td>
                 <td>{{ g.position.lender.name }}</td>
                 <td>{{ L.guarantee[g.guaranteeType] }}</td>
                 <td class="num">{{ g.position.residualDebt | eur }}</td>

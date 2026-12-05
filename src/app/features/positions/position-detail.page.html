@@ -1,7 +1,7 @@
 @if (notFound()) {
   <div class="panel"><h3>Posizione non trovata</h3><a routerLink="/posizioni">Torna alle posizioni</a></div>
 } @else if (position(); as p) {
-  <app-page-header [title]="'Posizione ' + p.positionNumber" [subtitle]="p.lender.name + ' · ' + p.client.displayName">
+  <app-page-header [title]="'Posizione ' + p.code" [subtitle]="p.lender.name + ' n. ' + p.positionNumber + ' · ' + p.client.displayName">
     <p-button label="Contratto" icon="pi pi-file-edit" severity="secondary" [text]="true" [routerLink]="['/contratti', p.contract.id]" />
     @if (canAccelerate()) {
       <p-button label="Decadenza" icon="pi pi-exclamation-triangle" severity="danger" [outlined]="true" (onClick)="accelerationDialog.set(true)" />
@@ -109,7 +109,7 @@
       <h4>Lavorazioni</h4>
       <app-work-logs-panel
         [scope]="{ positionId: p.id }"
-        [target]="'Posizione ' + p.positionNumber + ' · ' + p.client.displayName"
+        [target]="'Posizione ' + p.code + ' · ' + p.client.displayName"
         [readonlyReason]="p.contract.status === 'ATTIVO' ? null : 'Contratto non attivo: le lavorazioni sono ferme'"
       />
     </div>

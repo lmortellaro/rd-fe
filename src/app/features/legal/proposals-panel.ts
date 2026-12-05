@@ -35,6 +35,7 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { toIsoDate } from '../../shared/dates';
 import { EurPipe, fromCents, toCents } from '../../shared/money';
 import { NEGOTIABLE, ProposalDialog } from './proposal-dialog';
+import { PositionRef } from '../../shared/position-ref';
 
 type Action = 'send' | 'outcome' | 'withdraw';
 
@@ -42,7 +43,7 @@ type Action = 'send' | 'outcome' | 'withdraw';
 @Component({
   selector: 'app-proposals-panel',
   imports: [
-    DatePipe,
+    PositionRef, DatePipe,
     FormsModule,
     RouterLink,
     Button,
@@ -245,7 +246,7 @@ type Action = 'send' | 'outcome' | 'withdraw';
         <div class="muted small">
           Posizioni:
           @for (x of p.positions; track x.id; let last = $last) {
-            <a [routerLink]="['/posizioni', x.id]" class="mono">{{ x.positionNumber }}</a> ({{
+            <app-position-ref [position]="x" /> ({{
               x.debtAmount | eur
             }}
             @if (x.finalAmount) {

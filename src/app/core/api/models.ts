@@ -239,6 +239,8 @@ export interface ContractServiceItem {
 
 export interface AmendmentItem {
   id: string;
+  /** C3-K1-I2 */
+  code: string;
   seq: number;
   reason: string;
   status: AmendmentStatus;
@@ -336,6 +338,9 @@ export interface PaymentPlan extends PlanSummary {
 
 export interface PositionListItem {
   id: string;
+  /** Nostro codice gerarchico: C3-K1-P2. */
+  code: string;
+  /** Numero della pratica presso il creditore. */
   positionNumber: string;
   productType: ProductType;
   status: PositionStatus;
@@ -409,7 +414,7 @@ export interface TimelineItem {
 export interface SearchResult {
   clients: { id: string; code: string; displayName: string; kind: ClientKind; taxCode: string | null }[];
   contracts: { id: string; number: string; clientName: string; phase: ContractPhase; status: ContractStatus }[];
-  positions: { id: string; positionNumber: string; lenderName: string; clientName: string; status: PositionStatus }[];
+  positions: { id: string; code: string; positionNumber: string; lenderName: string; clientName: string; status: PositionStatus }[];
 }
 
 // ── Fase 3: modelli, documenti, firma OTP ───────────────────────────────────
@@ -847,7 +852,7 @@ export interface PecAttachmentItem {
   document?: {
     type: { id: string; name: string } | null;
     contract: { id: string; number: string } | null;
-    position: { id: string; positionNumber: string } | null;
+    position: { id: string; code: string; positionNumber: string } | null;
     status: DocumentStatus;
   } | null;
 }
@@ -862,7 +867,7 @@ export interface DocumentPlacement {
 /** Documento nella scheda cliente: con il contratto e la posizione a cui è collegato. */
 export interface ClientDocumentItem extends DocumentItem {
   contract: { id: string; number: string } | null;
-  position: { id: string; positionNumber: string; lenderName: string } | null;
+  position: { id: string; code: string; positionNumber: string; lenderName: string } | null;
 }
 
 export interface PecDetail extends PecItem {
@@ -969,7 +974,7 @@ export interface PecAutomationPayload {
 
 export interface PlannedPec {
   lender: { id: string; name: string; kind: LenderKind; pec: string | null; slaDays: number };
-  positions: { id: string; positionNumber: string }[];
+  positions: { id: string; code: string; positionNumber: string }[];
   textSource: 'DESTINATARIO' | 'CREDITORE' | 'PREDEFINITO' | null;
   templateCode: string | null;
   templateName: string | null;
@@ -1010,7 +1015,7 @@ export interface WorkLog {
   id: string;
   client: { id: string; name: string };
   contract: { id: string; number: string } | null;
-  position: { id: string; positionNumber: string } | null;
+  position: { id: string; code: string; positionNumber: string } | null;
   department: Department;
   activityType: { id: string; name: string };
   description: string | null;
@@ -1067,7 +1072,7 @@ export interface LegalCaseDetail extends LegalCaseListItem {
   positions: PositionListItem[];
   history: {
     id: string;
-    position: { id: string; positionNumber: string; lenderName: string };
+    position: { id: string; code: string; positionNumber: string; lenderName: string };
     addedAt: string;
     addedBy: Ref | null;
     removedAt: string | null;
@@ -1082,7 +1087,7 @@ export interface LegalWorkItem {
   id: string;
   legalCase: { id: string; code: string; title: string; status: LegalCaseStatus };
   client: { id: string; name: string };
-  position: { id: string; positionNumber: string } | null;
+  position: { id: string; code: string; positionNumber: string } | null;
   type: { id: string; name: string };
   title: string;
   description: string | null;
@@ -1146,6 +1151,7 @@ export interface ProposalItem {
   pec: { id: string; status: string } | null;
   positions: {
     id: string;
+    code: string;
     positionNumber: string;
     status: PositionStatus;
     lenderName: string;

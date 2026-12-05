@@ -28,6 +28,7 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { DashPipe } from '../../shared/empty-dash.pipe';
 import { WorkLogDialog } from '../../shared/work-log-dialog';
 import { LegalWorkDialog } from './legal-work-dialog';
+import { PositionRef } from '../../shared/position-ref';
 
 type Conclude = { work: LegalWorkItem; kind: 'complete' | 'cancel' };
 
@@ -35,7 +36,7 @@ type Conclude = { work: LegalWorkItem; kind: 'complete' | 'cancel' };
 @Component({
   selector: 'app-legal-works-list',
   imports: [
-    DatePipe,
+    PositionRef, DatePipe,
     FormsModule,
     RouterLink,
     Button,
@@ -91,9 +92,7 @@ type Conclude = { work: LegalWorkItem; kind: 'complete' | 'cancel' };
                 }
                 @if (w.position) {
                   <span [class.dot]="w.title !== w.type.name"
-                    ><a [routerLink]="['/posizioni', w.position.id]">{{
-                      w.position.positionNumber
-                    }}</a></span
+                    ><app-position-ref [position]="w.position" /></span
                   >
                 }
               </div>

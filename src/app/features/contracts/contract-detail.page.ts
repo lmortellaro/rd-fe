@@ -59,6 +59,7 @@ import { PlanTable, type PlanRow } from '../../shared/plan-table';
 import { AmendmentDialog } from './amendment-dialog';
 import { PositionDialog } from './position-dialog';
 import { SignaturePanel } from './signature-panel';
+import { PositionRef } from '../../shared/position-ref';
 
 type PromptKind = 'sign' | 'cancel' | 'withdraw' | 'suspend' | 'resume';
 interface Prompt {
@@ -71,7 +72,7 @@ interface Prompt {
 @Component({
   selector: 'app-contract-detail',
   imports: [
-    DatePipe, FormsModule, RouterLink, Button, DatePicker, Dialog, Message, TableModule, Tabs, TabList, Tab, TabPanels,
+    PositionRef, DatePipe, FormsModule, RouterLink, Button, DatePicker, Dialog, Message, TableModule, Tabs, TabList, Tab, TabPanels,
     TabPanel, Tag, Textarea, InputText, Select, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
     DocumentsPanel,
     EmailsPanel,

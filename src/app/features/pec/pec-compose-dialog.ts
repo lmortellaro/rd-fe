@@ -98,7 +98,7 @@ export class PecComposeDialog {
     ...this.positions()
       .filter((p) => p.status !== 'CHIUSA')
       .map((p) => ({
-        label: `${p.collectionAgency ? p.collectionAgency.name + ' (recupero per ' + p.lender.name + ')' : p.lender.name} · posizione ${p.positionNumber}`,
+        label: `${p.collectionAgency ? p.collectionAgency.name + ' (recupero per ' + p.lender.name + ')' : p.lender.name} · ${p.code} (n. ${p.positionNumber})`,
         value: p.id,
       })),
     { label: 'Altro indirizzo PEC…', value: OTHER },

@@ -223,7 +223,7 @@ export class LegalWorkDialog {
       .list({ legalCaseId: caseId, page: 1, pageSize: 100 })
       .subscribe((p) =>
         this.positions.set(
-          p.items.map((x) => ({ label: `${x.positionNumber} · ${x.lender.name}`, value: x.id })),
+          p.items.map((x) => ({ label: `${x.code} · ${x.positionNumber} · ${x.lender.name}`, value: x.id })),
         ),
       );
   }

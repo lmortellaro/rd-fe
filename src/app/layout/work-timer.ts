@@ -40,7 +40,7 @@ export class WorkTimer {
   protected readonly where = computed(() => {
     const r = this.timer.running();
     if (!r) return '';
-    return [r.position ? `Posizione ${r.position.positionNumber}` : r.contract?.number, r.client.name].filter(Boolean).join(' · ');
+    return [r.position ? `Posizione ${r.position.code}` : r.contract?.number, r.client.name].filter(Boolean).join(' · ');
   });
   protected readonly link = computed(() => {
     const r = this.timer.running();

@@ -67,7 +67,7 @@ export class DocumentPlacementForm {
   protected readonly positionOptions = computed(() =>
     this.positions()
       .filter((p) => !this.contractId() || p.contract.id === this.contractId())
-      .map((p) => ({ id: p.id, label: `${p.lender.name} · ${p.positionNumber}${this.contractId() ? '' : ` (${p.contract.number})`}` })),
+      .map((p) => ({ id: p.id, label: `${p.code} · ${p.lender.name} n. ${p.positionNumber}` })),
   );
 
   protected readonly hint = computed(() =>

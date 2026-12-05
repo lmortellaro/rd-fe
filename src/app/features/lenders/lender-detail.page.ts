@@ -25,6 +25,7 @@ import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
 import { LenderDialog } from './lender-dialog';
 import { KIND_SEVERITY } from './lenders.page';
+import { PositionRef } from '../../shared/position-ref';
 
 /** Una società di recupero ha posizioni "in carico"; può anche essere creditore (crediti ceduti). */
 type Role = 'agency' | 'lender';
@@ -36,7 +37,7 @@ type Role = 'agency' | 'lender';
 @Component({
   selector: 'app-lender-detail',
   imports: [
-    FormsModule, RouterLink, Button, IconField, InputIcon, InputText, Select, SelectButton, TableModule, Tag, ToggleSwitch,
+    PositionRef, FormsModule, RouterLink, Button, IconField, InputIcon, InputText, Select, SelectButton, TableModule, Tag, ToggleSwitch,
     PageHeader, EurPipe, DashPipe, LenderDialog,
   ],
   template: `
@@ -97,7 +98,7 @@ type Role = 'agency' | 'lender';
           <div class="filters">
             <p-iconfield class="search">
               <p-inputicon class="pi pi-search" />
-              <input pInputText type="search" class="w-full" placeholder="Numero posizione, cliente o codice cliente" (input)="search$.next($any($event.target).value)" />
+              <input pInputText type="search" class="w-full" placeholder="Codice o numero posizione, cliente" (input)="search$.next($any($event.target).value)" />
             </p-iconfield>
             <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="query().status ?? null" (ngModelChange)="patch({ status: $event ?? undefined })" placeholder="Stato" [showClear]="true" />
             <p-select [options]="productOptions" optionLabel="label" optionValue="value" [ngModel]="query().productType ?? null" (ngModelChange)="patch({ productType: $event ?? undefined })" placeholder="Tipo" [showClear]="true" />
@@ -113,14 +114,14 @@ type Role = 'agency' | 'lender';
           >
             <ng-template #header>
               <tr>
-                <th>Numero</th><th>Cliente</th><th>Contratto</th>
+                <th>Posizione</th><th>Cliente</th><th>Contratto</th>
                 <th>{{ role() === 'agency' ? 'Creditore' : 'Recupero crediti' }}</th>
                 <th>Tipo</th><th class="num">Iniziale</th><th class="num">Residuo</th><th>Stato</th>
               </tr>
             </ng-template>
             <ng-template #body let-p>
               <tr class="clickable" (click)="openPosition(p)">
-                <td class="mono">{{ p.positionNumber }}</td>
+                <td><app-position-ref [position]="p" [link]="false" /></td>
                 <td>
                   <a [routerLink]="['/clienti', p.client.id]" (click)="$event.stopPropagation()">{{ p.client.displayName }}</a>
                   <div class="muted small mono">{{ p.client.code }}</div>

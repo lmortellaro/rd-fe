@@ -176,7 +176,7 @@ export class TakeOverDialog {
   protected readonly users = signal<{ label: string; value: string }[]>([]);
   protected readonly numbers = computed(() =>
     this.positions()
-      .map((p) => p.positionNumber)
+      .map((p) => p.code)
       .join(', '),
   );
 

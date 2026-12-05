@@ -132,7 +132,7 @@ import { fileSize } from './pec-utils';
                       <p-tag value="Da catalogare" severity="warn" />
                     }
                     @if (d.position) {
-                      <p-tag [value]="'Posizione ' + d.position.positionNumber" severity="secondary" />
+                      <p-tag [value]="'Posizione ' + d.position.code" severity="secondary" />
                     } @else if (d.contract) {
                       <p-tag [value]="d.contract.number" severity="secondary" />
                     } @else {
@@ -359,7 +359,7 @@ export class PecDetailDialog {
     this.positionOptions.set([]);
     if (!this.contractId()) return;
     this.positionsApi.list({ contractId: this.contractId()!, pageSize: 100 }).subscribe((r) =>
-      this.positionOptions.set(r.items.map((p) => ({ id: p.id, label: `${p.lender.name} · ${p.positionNumber}` }))),
+      this.positionOptions.set(r.items.map((p) => ({ id: p.id, label: `${p.code} · ${p.lender.name} n. ${p.positionNumber}` }))),
     );
   }
 

@@ -16,11 +16,12 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { DocumentPlacementForm } from '../../shared/document-placement-form';
 import { FilePreview } from '../../shared/file-preview';
 import { fileSize } from '../pec/pec-utils';
+import { PositionRef } from '../../shared/position-ref';
 
 /** Tutti i documenti del cliente: del cliente, dei contratti e delle posizioni. Anteprima e catalogazione. */
 @Component({
   selector: 'app-client-documents',
-  imports: [DatePipe, FormsModule, RouterLink, Button, Dialog, Select, TableModule, Tag, DocumentPlacementForm, FilePreview],
+  imports: [PositionRef, DatePipe, FormsModule, RouterLink, Button, Dialog, Select, TableModule, Tag, DocumentPlacementForm, FilePreview],
   template: `
     <div class="head">
       <p-select [options]="filters()" optionLabel="label" optionValue="value" [ngModel]="filter()" (ngModelChange)="filter.set($event)" class="filter" />
@@ -57,8 +58,7 @@ import { fileSize } from '../pec/pec-utils';
           </td>
           <td>
             @if (d.position) {
-              <a [routerLink]="['/posizioni', d.position.id]">{{ d.position.lenderName }} · {{ d.position.positionNumber }}</a>
-              <small class="muted"> ({{ d.contract?.number }})</small>
+              <app-position-ref [position]="d.position" /> <small class="muted">{{ d.position.lenderName }}</small>
             } @else if (d.contract) {
               <a [routerLink]="['/contratti', d.contract.id]">{{ d.contract.number }}</a>
             } @else {
@@ -93,7 +93,7 @@ import { fileSize } from '../pec/pec-utils';
             @if (canWrite) {
               <app-document-placement-form [stacked]="true" [clientId]="clientId()" [value]="placementOf(d)" [busy]="busy()" (save)="save(d, $event)" (cancel)="close()" />
             } @else {
-              <p>{{ d.type?.name ?? 'Non catalogato' }} · {{ d.position ? 'Posizione ' + d.position.positionNumber : d.contract?.number ?? 'Solo cliente' }}</p>
+              <p>{{ d.type?.name ?? 'Non catalogato' }} · {{ d.position ? 'Posizione ' + d.position.code : d.contract?.number ?? 'Solo cliente' }}</p>
             }
           </div>
         </div>

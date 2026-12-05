@@ -31,6 +31,7 @@ import { ProposalsApi } from '../../core/api/proposals.api';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { fromIsoDate, toIsoDate } from '../../shared/dates';
 import { EurPipe, fromCents, toCents } from '../../shared/money';
+import { PositionRef } from '../../shared/position-ref';
 
 /** Posizioni su cui il legale può trattare. */
 export const NEGOTIABLE = ['AL_LEGALE', 'IN_TRATTATIVA'];
@@ -41,7 +42,7 @@ const recipientOf = (p: PositionListItem) => p.collectionAgency ?? p.lender;
 @Component({
   selector: 'app-proposal-dialog',
   imports: [
-    FormsModule,
+    PositionRef, FormsModule,
     Button,
     Checkbox,
     DatePicker,
@@ -81,7 +82,7 @@ const recipientOf = (p: PositionListItem) => p.collectionAgency ?? p.lender;
                 />
               </td>
               <td>
-                <label [for]="'pp-' + p.id" class="mono">{{ p.positionNumber }}</label>
+                <label [for]="'pp-' + p.id"><app-position-ref [position]="p" [link]="false" /></label>
               </td>
               <td>
                 {{ recipient(p).name }}

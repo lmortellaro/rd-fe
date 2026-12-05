@@ -20,7 +20,7 @@ import { UPLOAD_ACCEPT } from '../contracts/documents-panel';
     <p-dialog header="Decadenza dal beneficio del termine" [visible]="visible()" (visibleChange)="visible.set($event)" [modal]="true" [style]="{ width: '36rem' }" [draggable]="false">
       @if (position(); as p) {
         <p class="muted intro">
-          Posizione <strong>{{ p.positionNumber }}</strong> · {{ p.lender.name }} · {{ p.client.displayName }}
+          Posizione <strong>{{ p.code }}</strong> · {{ p.lender.name }} n. {{ p.positionNumber }} · {{ p.client.displayName }}
         </p>
       }
       @if (error()) {

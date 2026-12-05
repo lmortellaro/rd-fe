@@ -165,7 +165,7 @@ export class AutomationPreviewDialog {
   }
 
   protected positionsOf(p: PlannedPec) {
-    return p.positions.map((x) => x.positionNumber).join(', ');
+    return p.positions.map((x) => `${x.code} (${x.positionNumber})`).join(', ');
   }
 
   protected attachmentsOf(p: PlannedPec) {

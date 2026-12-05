@@ -12,11 +12,12 @@ import { WorkLogsApi } from '../core/api/work-logs.api';
 import { WorkTimerService, clock, duration } from '../core/api/work-timer.service';
 import { apiErrorMessage } from '../core/http/api.interceptor';
 import { WorkLogDialog, type WorkLogDialogMode } from './work-log-dialog';
+import { PositionRef } from './position-ref';
 
 /** Scheda "Lavorazioni" di cliente, contratto o posizione: tempo totale, elenco, timer e inserimento. */
 @Component({
   selector: 'app-work-logs-panel',
-  imports: [DatePipe, RouterLink, Button, TableModule, Tag, Tooltip, WorkLogDialog],
+  imports: [PositionRef, DatePipe, RouterLink, Button, TableModule, Tag, Tooltip, WorkLogDialog],
   template: `
     <div class="head">
       <div class="total">
@@ -99,14 +100,14 @@ import { WorkLogDialog, type WorkLogDialogMode } from './work-log-dialog';
               } @else if (l.legalWork) {
                 {{ l.legalWork.title }}
                 @if (l.position) {
-                  <div class="muted desc">{{ l.position.positionNumber }}</div>
+                  <div class="muted desc">{{ l.position.code }} · {{ l.position.positionNumber }}</div>
                 }
               } @else if (l.legalCase && !scope().legalCaseId) {
                 <a [routerLink]="['/legale/pratiche', l.legalCase.id]">{{ l.legalCase.code }}</a>
               } @else if (l.legalCase) {
                 <span class="muted">Pratica</span>
               } @else if (l.position) {
-                <a [routerLink]="['/posizioni', l.position.id]">{{ l.position.positionNumber }}</a>
+                <app-position-ref [position]="l.position" />
               } @else if (l.contract) {
                 <a [routerLink]="['/contratti', l.contract.id]">{{ l.contract.number }}</a>
               } @else {
@@ -249,7 +250,7 @@ export class WorkLogsPanel {
     if (this.readonlyReason()) return this.readonlyReason();
     const r = this.timer.running();
     return r
-      ? `Hai già un timer avviato su ${r.position?.positionNumber ?? r.contract?.number ?? r.client.name}: fermalo dalla barra in alto`
+      ? `Hai già un timer avviato su ${r.position?.code ?? r.contract?.number ?? r.client.name}: fermalo dalla barra in alto`
       : null;
   });
 

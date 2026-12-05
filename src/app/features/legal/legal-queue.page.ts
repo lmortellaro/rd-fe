@@ -13,6 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
 import { TakeOverDialog } from './take-over-dialog';
+import { PositionRef } from '../../shared/position-ref';
 
 interface ClientGroup {
   client: PositionListItem['client'];
@@ -24,7 +25,7 @@ interface ClientGroup {
 /** Coda del legale: posizioni passate al reparto (decadute o tolte da una pratica), per cliente. */
 @Component({
   selector: 'app-legal-queue',
-  imports: [FormsModule, RouterLink, Button, Checkbox, Tag, EurPipe, PageHeader, TakeOverDialog],
+  imports: [PositionRef, FormsModule, RouterLink, Button, Checkbox, Tag, EurPipe, PageHeader, TakeOverDialog],
   template: `
     <app-page-header
       title="Coda del legale"
@@ -112,7 +113,7 @@ interface ClientGroup {
                     </td>
                   }
                   <td>
-                    <a class="mono" [routerLink]="['/posizioni', p.id]">{{ p.positionNumber }}</a>
+                    <app-position-ref [position]="p" />
                   </td>
                   <td>
                     {{ p.lender.name }}

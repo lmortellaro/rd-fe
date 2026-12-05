@@ -15,10 +15,11 @@ import type { PositionListItem } from '../../core/api/models';
 import { PositionsApi, type PositionsQuery } from '../../core/api/positions.api';
 import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
+import { PositionRef } from '../../shared/position-ref';
 
 @Component({
   selector: 'app-positions-list',
-  imports: [FormsModule, IconField, InputIcon, InputText, Select, TableModule, Tag, ToggleSwitch, PageHeader, EurPipe],
+  imports: [PositionRef, FormsModule, IconField, InputIcon, InputText, Select, TableModule, Tag, ToggleSwitch, PageHeader, EurPipe],
   template: `
     <app-page-header title="Posizioni" subtitle="Debiti dei clienti verso creditori e società di recupero" />
 
@@ -26,7 +27,7 @@ import { PageHeader } from '../../shared/page-header';
       <div class="filters">
         <p-iconfield class="search">
           <p-inputicon class="pi pi-search" />
-          <input pInputText type="search" class="w-full" placeholder="Numero posizione, cliente o codice cliente" (input)="search$.next($any($event.target).value)" />
+          <input pInputText type="search" class="w-full" placeholder="Codice o numero posizione, cliente o codice cliente" (input)="search$.next($any($event.target).value)" />
         </p-iconfield>
         <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="query().status" (ngModelChange)="patch({ status: $event ?? undefined })" placeholder="Stato" [showClear]="true" />
         <label class="flex items-center gap-2 nowrap">
@@ -52,13 +53,13 @@ import { PageHeader } from '../../shared/page-header';
       >
         <ng-template #header>
           <tr>
-            <th>Numero</th><th>Cliente</th><th>Creditore</th><th>Tipo</th><th class="num">Iniziale</th><th class="num">Residuo</th>
+            <th>Posizione</th><th>Cliente</th><th>Creditore</th><th>Tipo</th><th class="num">Iniziale</th><th class="num">Residuo</th>
             <th>Recupero crediti</th><th>Contratto</th><th>Stato</th>
           </tr>
         </ng-template>
         <ng-template #body let-p>
           <tr class="clickable" (click)="open(p)">
-            <td class="mono">{{ p.positionNumber }}</td>
+            <td><app-position-ref [position]="p" [link]="false" /></td>
             <td>{{ p.client.displayName }}</td>
             <td>{{ p.lender.name }}</td>
             <td>{{ products[p.productType] }}</td>

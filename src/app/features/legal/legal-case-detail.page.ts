@@ -33,6 +33,7 @@ import { WorkLogsPanel } from '../../shared/work-logs-panel';
 import { LegalWorkDialog } from './legal-work-dialog';
 import { LegalWorksList } from './legal-works-list';
 import { ProposalsPanel } from './proposals-panel';
+import { PositionRef } from '../../shared/position-ref';
 
 type DialogKind = 'edit' | 'add' | 'remove' | 'close';
 
@@ -40,7 +41,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
 @Component({
   selector: 'app-legal-case-detail',
   imports: [
-    DatePipe,
+    PositionRef, DatePipe,
     FormsModule,
     RouterLink,
     Button,
@@ -161,7 +162,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
           <ng-template #body let-p>
             <tr>
               <td>
-                <a class="mono" [routerLink]="['/posizioni', p.id]">{{ p.positionNumber }}</a>
+                <app-position-ref [position]="p" />
               </td>
               <td>
                 {{ p.lender.name }}
@@ -264,9 +265,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
           <ng-template #body let-h>
             <tr>
               <td>
-                <a class="mono" [routerLink]="['/posizioni', h.position.id]">{{
-                  h.position.positionNumber
-                }}</a><small class="muted sep">{{ h.position.lenderName }}</small>
+                <app-position-ref [position]="h.position" /><small class="muted sep">{{ h.position.lenderName }}</small>
               </td>
               <td>
                 {{ h.addedAt | date: 'dd/MM/yyyy HH:mm' }}
@@ -360,7 +359,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
                       />
                     </td>
                     <td>
-                      <label [for]="'pk-' + p.id" class="mono">{{ p.positionNumber }}</label>
+                      <label [for]="'pk-' + p.id"><app-position-ref [position]="p" [link]="false" /></label>
                     </td>
                     <td>{{ p.lender.name }}</td>
                     <td>
@@ -377,7 +376,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
           }
           @case ('remove') {
             <p class="mt-0">
-              La posizione <strong>{{ removing()?.positionNumber }}</strong> esce dalla pratica e
+              La posizione <strong>{{ removing()?.code }}</strong> ({{ removing()?.positionNumber }}) esce dalla pratica e
               torna nella coda del legale.
             </p>
             <div class="field">
