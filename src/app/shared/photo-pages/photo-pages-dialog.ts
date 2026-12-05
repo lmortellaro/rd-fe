@@ -3,14 +3,14 @@ import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Message } from 'primeng/message';
 import { Tooltip } from 'primeng/tooltip';
-import { FULL_CROP, cropCanvas, loadImage, moveCrop, rotate, toJpeg, type CropHandle, type CropRect } from './image-utils';
+import { FULL_QUAD, loadImage, moveQuad, orderQuad, rotate, rotateQuad, toJpeg, warpQuad, type Point, type Quad, type QuadHandle } from './image-utils';
 
 interface Page {
   id: number;
   canvas: HTMLCanvasElement;
   /** Immagine intera per l'editor (object URL). */
   url: string;
-  crop: CropRect;
+  quad: Quad;
   /** Anteprima piccola della parte ritagliata (data URL). */
   thumb: string;
 }
@@ -20,8 +20,9 @@ export const MAX_PAGES = 10;
 
 /**
  * Composizione di un documento da foto: si scattano o si scelgono una o più foto, di ognuna si
- * ritaglia la parte utile (es. la carta d'identità senza il tavolo sotto) e si ruota se serve.
- * Alla conferma emette le pagine ritagliate in JPEG: il server le unisce in un unico PDF.
+ * ritaglia la parte utile con un quadrilatero (es. la carta d'identità senza il tavolo sotto, anche
+ * se fotografata di sbieco) e si ruota se serve. Trascinando un angolo compare una lente che lo
+ * ingrandisce. Alla conferma emette le pagine raddrizzate in JPEG: il server le unisce in un PDF.
  */
 @Component({
   selector: 'app-photo-pages-dialog',
@@ -42,21 +43,27 @@ export const MAX_PAGES = 10;
       (onHide)="clear()"
     >
       @if (current(); as p) {
-        <p class="hint">Trascina gli angoli per tenere solo il documento. Puoi aggiungere altre foto (es. il retro).</p>
+        <p class="hint">Trascina i quattro angoli sui bordi del documento: verrà raddrizzato. Puoi aggiungere altre foto (es. il retro).</p>
         <div class="stage-wrap">
           <div class="stage" #stage>
             <img [src]="p.url" alt="Foto da ritagliare" draggable="false" />
-            <div class="crop" [style.left.%]="p.crop.x * 100" [style.top.%]="p.crop.y * 100" [style.width.%]="p.crop.w * 100" [style.height.%]="p.crop.h * 100" (pointerdown)="start($event, 'move')">
-              @for (h of handles; track h) {
-                <span class="handle" [class]="'handle h-' + h" (pointerdown)="start($event, h)"></span>
-              }
-            </div>
+            <svg class="overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+              <path class="shade" [attr.d]="shade()" fill-rule="evenodd" />
+              <polygon class="quad" [attr.points]="points()" (pointerdown)="start($event, 'move')" />
+            </svg>
+            @for (c of p.quad; track $index) {
+              <span class="handle corner" [class.active]="dragging() === 'c' + $index" [style.left.%]="c.x * 100" [style.top.%]="c.y * 100" (pointerdown)="start($event, corner($index))"></span>
+            }
+            @for (m of mids(); track $index) {
+              <span class="handle edge" [style.left.%]="m.x * 100" [style.top.%]="m.y * 100" (pointerdown)="start($event, edge($index))"></span>
+            }
+            <canvas #lensEl class="lens" [class.show]="lens()" [class.right]="lens()?.right" width="1" height="1"></canvas>
           </div>
         </div>
         <div class="tools">
           <p-button icon="pi pi-replay" [text]="true" [rounded]="true" pTooltip="Ruota a sinistra" ariaLabel="Ruota a sinistra" (onClick)="turn(false)" />
           <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" pTooltip="Ruota a destra" ariaLabel="Ruota a destra" (onClick)="turn(true)" />
-          <p-button label="Tutta la foto" icon="pi pi-expand" [text]="true" size="small" (onClick)="setCrop(fullCrop)" />
+          <p-button label="Tutta la foto" icon="pi pi-expand" [text]="true" size="small" (onClick)="setQuad(fullQuad)" />
           <span class="spacer"></span>
           <p-button label="Elimina pagina" icon="pi pi-trash" severity="danger" [text]="true" size="small" (onClick)="remove(p)" />
         </div>
@@ -106,18 +113,17 @@ export const MAX_PAGES = 10;
     .stage-wrap { display: flex; justify-content: center; background: var(--p-surface-900); border-radius: 10px; padding: 0.75rem; }
     .stage { position: relative; display: inline-block; overflow: hidden; touch-action: none; user-select: none; }
     .stage img { display: block; max-width: 100%; max-height: 50vh; }
-    .crop { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55); cursor: move; touch-action: none; }
-    .handle { position: absolute; width: 26px; height: 26px; background: #fff; border-radius: 50%; border: 3px solid var(--p-primary-color); touch-action: none; }
-    .h-nw { left: -13px; top: -13px; cursor: nwse-resize; }
-    .h-ne { right: -13px; top: -13px; cursor: nesw-resize; }
-    .h-sw { left: -13px; bottom: -13px; cursor: nesw-resize; }
-    .h-se { right: -13px; bottom: -13px; cursor: nwse-resize; }
-    .h-n, .h-s { left: calc(50% - 13px); cursor: ns-resize; width: 26px; height: 14px; border-radius: 7px; }
-    .h-n { top: -8px; }
-    .h-s { bottom: -8px; }
-    .h-e, .h-w { top: calc(50% - 13px); cursor: ew-resize; width: 14px; height: 26px; border-radius: 7px; }
-    .h-e { right: -8px; }
-    .h-w { left: -8px; }
+    .overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .shade { fill: rgb(0 0 0 / 0.55); pointer-events: none; }
+    .quad { fill: rgb(255 255 255 / 0.01); stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; touch-action: none; }
+    /* Area di presa ampia (dita), punto visibile più piccolo. */
+    .handle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; touch-action: none; cursor: grab; display: grid; place-items: center; }
+    .handle::after { content: ''; width: 22px; height: 22px; border-radius: 50%; background: rgb(255 255 255 / 0.9); border: 3px solid var(--p-primary-color); box-sizing: border-box; box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
+    .handle.edge::after { width: 14px; height: 14px; border-width: 2px; }
+    .handle.corner.active::after { background: transparent; }
+    .lens { position: absolute; top: 8px; left: 8px; width: 112px; height: 112px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 10px rgb(0 0 0 / 0.6); pointer-events: none; visibility: hidden; background: #111; }
+    .lens.right { left: auto; right: 8px; }
+    .lens.show { visibility: visible; }
     .tools { display: flex; align-items: center; gap: 0.25rem; margin: 0.5rem 0; flex-wrap: wrap; }
     .spacer { flex: 1; }
     .empty { text-align: center; padding: 1.5rem 0 0.5rem; color: var(--p-text-muted-color); }
@@ -125,7 +131,7 @@ export const MAX_PAGES = 10;
     .strip { display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.5rem 0.1rem; align-items: center; }
     .thumb { position: relative; flex: 0 0 auto; width: 4.5rem; height: 4.5rem; padding: 0; border: 2px solid var(--p-surface-200); border-radius: 8px; overflow: hidden; background: var(--p-surface-100); cursor: pointer; }
     .thumb.active { border-color: var(--p-primary-color); box-shadow: 0 0 0 2px var(--p-primary-200); }
-    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb img { width: 100%; height: 100%; object-fit: contain; }
     .n { position: absolute; right: 3px; bottom: 3px; background: rgb(0 0 0 / 0.65); color: #fff; font-size: 0.7rem; border-radius: 4px; padding: 0 4px; }
     .add { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; flex: 1; min-width: 12rem; }
     .pdf-btn { margin-right: auto; }
@@ -149,16 +155,31 @@ export class PhotoPagesDialog implements OnDestroy {
   readonly pdf = output<void>();
 
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
+  private readonly lensCanvas = viewChild<ElementRef<HTMLCanvasElement>>('lensEl');
   protected readonly max = MAX_PAGES;
-  protected readonly fullCrop = FULL_CROP;
-  protected readonly handles: CropHandle[] = ['nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'];
+  protected readonly fullQuad = FULL_QUAD;
+  /** Lente d'ingrandimento mentre si trascina un angolo: sta nell'angolo in alto opposto al dito. */
+  protected readonly lens = signal<{ right: boolean } | null>(null);
+  protected readonly dragging = signal<QuadHandle | null>(null);
   protected readonly pages = signal<Page[]>([]);
   protected readonly selected = signal<number | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly preparing = signal(false);
   protected readonly current = computed(() => this.pages().find((p) => p.id === this.selected()) ?? null);
+  protected readonly points = computed(() => this.current()?.quad.map((p) => `${p.x},${p.y}`).join(' ') ?? '');
+  /** Tutta la foto scurita tranne il quadrilatero (regola evenodd). */
+  protected readonly shade = computed(() => {
+    const q = this.current()?.quad;
+    return q ? `M0 0H1V1H0Z M${q.map((p) => `${p.x} ${p.y}`).join(' L')}Z` : '';
+  });
+  protected readonly mids = computed<Point[]>(() => {
+    const q = this.current()?.quad ?? [];
+    return q.map((p, i) => ({ x: (p.x + q[(i + 1) % 4].x) / 2, y: (p.y + q[(i + 1) % 4].y) / 2 }));
+  });
+  protected readonly corner = (i: number) => `c${i}` as QuadHandle;
+  protected readonly edge = (i: number) => `e${i}` as QuadHandle;
   private nextId = 1;
-  private drag: { handle: CropHandle; x: number; y: number; crop: CropRect; rect: DOMRect } | null = null;
+  private drag: { handle: QuadHandle; x: number; y: number; quad: Quad; rect: DOMRect } | null = null;
 
   constructor() {
     // Fine trascinamento anche fuori dall'immagine.
@@ -199,7 +220,7 @@ export class PhotoPagesDialog implements OnDestroy {
     for (const file of files.slice(0, room)) {
       try {
         const canvas = await loadImage(file);
-        const page = await this.makePage(canvas, FULL_CROP);
+        const page = await this.makePage(canvas, FULL_QUAD);
         this.pages.update((list) => [...list, page]);
         this.selected.set(page.id);
       } catch (e) {
@@ -208,32 +229,95 @@ export class PhotoPagesDialog implements OnDestroy {
     }
   }
 
-  protected start(e: PointerEvent, handle: CropHandle) {
+  protected start(e: PointerEvent, handle: QuadHandle) {
     const p = this.current();
     const stage = this.stage()?.nativeElement;
     if (!p || !stage) return;
     e.preventDefault();
     e.stopPropagation();
-    this.drag = { handle, x: e.clientX, y: e.clientY, crop: p.crop, rect: stage.getBoundingClientRect() };
+    this.drag = { handle, x: e.clientX, y: e.clientY, quad: p.quad, rect: stage.getBoundingClientRect() };
+    this.dragging.set(handle);
+    this.showLens(p, p.quad);
   }
 
   private moveTo(e: PointerEvent) {
     const d = this.drag;
-    if (!d) return;
+    const p = this.current();
+    if (!d || !p) return;
     e.preventDefault();
-    const crop = moveCrop(d.crop, d.handle, (e.clientX - d.x) / d.rect.width, (e.clientY - d.y) / d.rect.height);
-    this.patchCurrent({ crop });
+    const quad = moveQuad(d.quad, d.handle, (e.clientX - d.x) / d.rect.width, (e.clientY - d.y) / d.rect.height);
+    this.patchCurrent({ quad });
+    this.showLens(p, quad);
   }
 
   private end() {
     if (!this.drag) return;
     this.drag = null;
+    this.dragging.set(null);
+    this.lens.set(null);
+    // Dopo trascinamenti "creativi" il primo angolo torna quello in alto a sinistra (verso del PDF).
+    const p = this.current();
+    if (p) this.patchCurrent({ quad: orderQuad(p.quad) });
     void this.refreshThumb();
   }
 
-  protected setCrop(crop: CropRect) {
-    this.patchCurrent({ crop });
+  protected setQuad(quad: Quad) {
+    this.patchCurrent({ quad });
     void this.refreshThumb();
+  }
+
+  /** Disegna nella lente la zona attorno all'angolo trascinato, ingrandita, con i bordi del ritaglio. */
+  private showLens(page: Page, quad: Quad) {
+    const d = this.drag;
+    const lens = this.lensCanvas()?.nativeElement;
+    if (!d || !lens || d.handle[0] !== 'c') return;
+    const at = quad[Number(d.handle[1])];
+    this.lens.set({ right: at.x < 0.5 });
+    const size = lens.clientWidth || 112;
+    const dpr = window.devicePixelRatio || 1;
+    if (lens.width !== Math.round(size * dpr)) {
+      lens.width = lens.height = Math.round(size * dpr);
+    }
+    const zoom = 3;
+    const { width: W, height: H } = d.rect;
+    const src = page.canvas;
+    const k = src.width / W; // pixel della foto per pixel a schermo
+    const ctx = lens.getContext('2d')!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 0, size, size);
+    // Zona della foto da mostrare, ritagliata ai bordi (Safari non disegna sorgenti fuori immagine).
+    const half = (size / 2 / zoom) * k;
+    const sx0 = at.x * src.width - half;
+    const sy0 = at.y * src.height - half;
+    const sx = Math.max(0, sx0);
+    const sy = Math.max(0, sy0);
+    const sx1 = Math.min(src.width, sx0 + 2 * half);
+    const sy1 = Math.min(src.height, sy0 + 2 * half);
+    if (sx1 > sx && sy1 > sy) {
+      const f = size / (2 * half);
+      ctx.drawImage(src, sx, sy, sx1 - sx, sy1 - sy, (sx - sx0) * f, (sy - sy0) * f, (sx1 - sx) * f, (sy1 - sy) * f);
+    }
+    // Bordi del ritaglio e mirino.
+    const map = (p: Point) => [(p.x - at.x) * W * zoom + size / 2, (p.y - at.y) * H * zoom + size / 2] as const;
+    ctx.beginPath();
+    quad.forEach((p, i) => (i ? ctx.lineTo(...map(p)) : ctx.moveTo(...map(p))));
+    ctx.closePath();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgb(0 0 0 / 0.5)';
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 6, 0, Math.PI * 2);
+    ctx.moveTo(size / 2 - 12, size / 2);
+    ctx.lineTo(size / 2 + 12, size / 2);
+    ctx.moveTo(size / 2, size / 2 - 12);
+    ctx.lineTo(size / 2, size / 2 + 12);
+    ctx.strokeStyle = getComputedStyle(lens).getPropertyValue('--p-primary-color').trim() || '#10b981';
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
 
   protected async turn(clockwise: boolean) {
@@ -241,9 +325,7 @@ export class PhotoPagesDialog implements OnDestroy {
     if (!p) return;
     const canvas = rotate(p.canvas, clockwise);
     // Il ritaglio ruota con la foto.
-    const c = p.crop;
-    const crop = clockwise ? { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w } : { x: c.y, y: 1 - c.x - c.w, w: c.h, h: c.w };
-    const next = await this.makePage(canvas, crop, p.id);
+    const next = await this.makePage(canvas, rotateQuad(p.quad, clockwise), p.id);
     URL.revokeObjectURL(p.url);
     this.pages.update((list) => list.map((x) => (x.id === p.id ? next : x)));
   }
@@ -258,7 +340,7 @@ export class PhotoPagesDialog implements OnDestroy {
   protected async confirm() {
     this.preparing.set(true);
     try {
-      const blobs = await Promise.all(this.pages().map((p) => toJpeg(cropCanvas(p.canvas, p.crop))));
+      const blobs = await Promise.all(this.pages().map((p) => toJpeg(warpQuad(p.canvas, p.quad))));
       this.done.emit(blobs);
     } catch (e) {
       this.error.set((e as Error).message);
@@ -275,12 +357,12 @@ export class PhotoPagesDialog implements OnDestroy {
   private async refreshThumb() {
     const p = this.current();
     if (!p) return;
-    const thumb = cropCanvas(p.canvas, p.crop, 200).toDataURL('image/jpeg', 0.7);
+    const thumb = warpQuad(p.canvas, p.quad, 200).toDataURL('image/jpeg', 0.7);
     this.patchCurrent({ thumb });
   }
 
-  private async makePage(canvas: HTMLCanvasElement, crop: CropRect, id = this.nextId++): Promise<Page> {
+  private async makePage(canvas: HTMLCanvasElement, quad: Quad, id = this.nextId++): Promise<Page> {
     const blob = await toJpeg(canvas, 0.9);
-    return { id, canvas, crop, url: URL.createObjectURL(blob), thumb: cropCanvas(canvas, crop, 200).toDataURL('image/jpeg', 0.7) };
+    return { id, canvas, quad, url: URL.createObjectURL(blob), thumb: warpQuad(canvas, quad, 200).toDataURL('image/jpeg', 0.7) };
   }
 }
