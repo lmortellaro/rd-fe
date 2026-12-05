@@ -53,6 +53,7 @@ export const NAV: NavSection[] = [
       { label: 'Ruoli e permessi', icon: 'pi pi-shield', link: '/admin/ruoli', permission: 'roles.manage' },
       { label: 'Catalogo servizi', icon: 'pi pi-list', link: '/admin/catalogo', permission: 'catalog.manage' },
       { label: 'Modelli documento', icon: 'pi pi-file-edit', link: '/admin/modelli', permission: 'templates.manage' },
+      { label: 'Automazioni PEC', icon: 'pi pi-bolt', link: '/admin/automazioni-pec', permission: 'pec.automations' },
       { label: 'Registro attività', icon: 'pi pi-history', link: '/admin/registro', permission: 'audit.read' },
       { label: 'Impostazioni', icon: 'pi pi-cog', link: '/admin/impostazioni', permission: 'settings.manage' },
     ],

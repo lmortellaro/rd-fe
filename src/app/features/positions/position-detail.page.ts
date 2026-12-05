@@ -124,7 +124,7 @@ export class PositionDetailPage {
     this.form = this.emptyForm();
     this.error.set(null);
     if (kind === 'agency' && this.agencies().length === 0) {
-      this.lendersApi.list({ kind: 'RECUPERO_CREDITI', pageSize: 200 }).subscribe((p) => this.agencies.set(p.items));
+      this.lendersApi.list({ kind: 'RECUPERO_CREDITI', pageSize: 100 }).subscribe((p) => this.agencies.set(p.items));
     }
     this.dialog.set(kind);
   }

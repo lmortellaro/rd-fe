@@ -10,7 +10,7 @@ import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { LENDER_KIND_LABELS, toOptions } from '../../core/api/labels';
 import { LendersApi } from '../../core/api/lenders.api';
-import type { Lender, LenderKind } from '../../core/api/models';
+import type { Lender, LenderKind, PecTemplateOption } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 
@@ -43,7 +43,12 @@ export const lenderNoun = (kind: LenderKind | undefined) => (kind === 'RECUPERO_
         <div class="field span-4"><label>Codice fiscale</label><input pInputText formControlName="taxCode" class="mono" /></div>
         <div class="field span-4">
           <label>Giorni attesi per risposta PEC</label>
-          <p-inputnumber formControlName="slaDays" [min]="1" [max]="365" [showButtons]="true" suffix=" gg" placeholder="Predefinito" />
+          <p-inputnumber formControlName="slaDays" [min]="1" [max]="365" [showButtons]="true" suffix=" gg" [fluid]="true" placeholder="Predefinito" />
+        </div>
+        <div class="field span-8">
+          <label for="ld-pec-text">Testo delle PEC automatiche</label>
+          <p-select inputId="ld-pec-text" formControlName="pecTemplateCode" [options]="pecTexts()" optionLabel="name" optionValue="code" [showClear]="true" appendTo="body" placeholder="Quello indicato dall'automazione" />
+          <small class="muted">Usato dalle automazioni PEC quando non indicano un testo per questo destinatario. Lo SLA qui accanto fissa la risposta attesa.</small>
         </div>
         <div class="field span-4"><label>PEC</label><input pInputText formControlName="pec" type="email" /></div>
         <div class="field span-4"><label>Email</label><input pInputText formControlName="email" type="email" /></div>
@@ -84,6 +89,7 @@ export class LenderDialog {
   protected readonly noun = lenderNoun;
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly pecTexts = signal<PecTemplateOption[]>([]);
 
   private readonly fb = inject(FormBuilder);
   protected readonly form = this.fb.nonNullable.group({
@@ -100,6 +106,7 @@ export class LenderDialog {
     province: [''],
     // Vuoto in creazione: il BE usa il tempo predefinito delle impostazioni.
     slaDays: this.fb.control<number | null>(null, [Validators.min(1), Validators.max(365)]),
+    pecTemplateCode: this.fb.control<string | null>(null),
     notes: [''],
   });
 
@@ -107,13 +114,14 @@ export class LenderDialog {
     // Ogni apertura riparte dai dati dell'anagrafica (o dal modulo vuoto).
     effect(() => {
       if (!this.visible()) return;
+      if (!this.pecTexts().length) this.api.pecTemplates().subscribe((t) => this.pecTexts.set(t));
       const l = this.lender();
       this.error.set(null);
       if (l) {
         this.form.reset({
           kind: l.kind, name: l.name, vatNumber: l.vatNumber ?? '', taxCode: l.taxCode ?? '', pec: l.pec ?? '',
           email: l.email ?? '', phone: l.phone ?? '', address: l.address ?? '', zip: l.zip ?? '', city: l.city ?? '',
-          province: l.province ?? '', slaDays: l.slaDays, notes: l.notes ?? '',
+          province: l.province ?? '', slaDays: l.slaDays, pecTemplateCode: l.pecTemplateCode ?? null, notes: l.notes ?? '',
         });
       } else {
         this.form.reset({ kind: this.defaultKind() });
@@ -131,7 +139,7 @@ export class LenderDialog {
     const body = {
       kind: v.kind, name: v.name.trim(), vatNumber: e(v.vatNumber), taxCode: e(v.taxCode)?.toUpperCase() ?? null,
       pec: e(v.pec), email: e(v.email), phone: e(v.phone), address: e(v.address), zip: e(v.zip), city: e(v.city),
-      province: e(v.province)?.toUpperCase() ?? null, notes: e(v.notes), ...(v.slaDays ? { slaDays: v.slaDays } : {}),
+      province: e(v.province)?.toUpperCase() ?? null, notes: e(v.notes), pecTemplateCode: v.pecTemplateCode ?? null, ...(v.slaDays ? { slaDays: v.slaDays } : {}),
     };
     const current = this.lender();
     this.saving.set(true);

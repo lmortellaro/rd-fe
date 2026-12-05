@@ -120,7 +120,8 @@ export class PecPage {
   protected readonly query = computed(() => QUERIES[this.view()]);
   protected readonly reload = signal(0);
   protected readonly summary = this.badge.summary;
-  protected readonly openId = signal<string | null>(null);
+  /** `?apri=<id>` (es. dagli esiti delle automazioni) apre subito il dettaglio. */
+  protected readonly openId = signal<string | null>(inject(ActivatedRoute).snapshot.queryParamMap.get('apri'));
   protected readonly composeOpen = signal(false);
   protected readonly replyTo = signal<PecDetail | null>(null);
   protected readonly polling = signal(false);

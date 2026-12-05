@@ -60,6 +60,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   send: 'Invio',
   resend: 'Reinvio',
   classify: 'Smistamento',
+  catalog: 'Catalogazione',
+  run: 'Esecuzione manuale',
 };
 
 export const AUDIT_ENTITY_LABELS: Record<string, string> = {
@@ -73,6 +75,21 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   position: 'Posizione',
   service_catalog: 'Catalogo servizi',
   pec: 'PEC',
+  pec_automation: 'Automazione PEC',
+  document: 'Documento',
+};
+
+export const PEC_AUTOMATION_TARGET_LABELS: Record<'CREDITORI_POSIZIONI' | 'TIPO_CREDITORE' | 'CREDITORE', string> = {
+  CREDITORI_POSIZIONI: 'Creditori delle posizioni del contratto',
+  TIPO_CREDITORE: 'Tutti i creditori di un tipo',
+  CREDITORE: 'Un creditore preciso',
+};
+export const PEC_AUTOMATION_RUN_LABELS: Record<'IN_CODA' | 'SALTATA' | 'ERRORE', string> = { IN_CODA: 'Inviata', SALTATA: 'Saltata', ERRORE: 'Errore' };
+export const PEC_AUTOMATION_RUN_SEVERITY: Record<'IN_CODA' | 'SALTATA' | 'ERRORE', 'success' | 'warn' | 'danger'> = { IN_CODA: 'success', SALTATA: 'warn', ERRORE: 'danger' };
+export const PEC_TEXT_SOURCE_LABELS: Record<'DESTINATARIO' | 'CREDITORE' | 'PREDEFINITO', string> = {
+  DESTINATARIO: 'Testo del destinatario',
+  CREDITORE: 'Testo del creditore',
+  PREDEFINITO: 'Testo predefinito',
 };
 
 export type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';

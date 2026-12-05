@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { toParams } from './http-params';
-import type { Lender, LenderKind, Page, PageQuery } from './models';
+import type { PecTemplateOption, Lender, LenderKind, Page, PageQuery } from './models';
 
 export interface LendersQuery extends PageQuery {
   kind?: LenderKind;
@@ -17,6 +17,10 @@ export class LendersApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1/lenders';
 
+  /** Testi PEC proponibili (modelli PEC attivi). */
+  pecTemplates() {
+    return this.http.get<PecTemplateOption[]>(`${this.base}/pec-templates`);
+  }
   list(query: LendersQuery) {
     return this.http.get<Page<Lender>>(this.base, { params: toParams(query) });
   }

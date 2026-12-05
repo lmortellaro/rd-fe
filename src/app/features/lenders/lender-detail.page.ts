@@ -57,6 +57,7 @@ type Role = 'agency' | 'lender';
           <div><dt>Indirizzo</dt><dd>{{ address() | dash }}</dd></div>
           <div><dt>Partita IVA</dt><dd class="mono">{{ l.vatNumber | dash }}</dd></div>
           <div><dt>Risposta PEC attesa</dt><dd>{{ l.slaDays }} giorni</dd></div>
+          <div><dt>Testo PEC automatiche</dt><dd>{{ l.pecTemplateCode ?? 'Quello dell\'automazione' }}</dd></div>
         </dl>
       </div>
 

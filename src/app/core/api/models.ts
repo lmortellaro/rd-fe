@@ -39,7 +39,8 @@ export type Permission =
   // Fase 6
   | 'pec.read'
   | 'pec.send'
-  | 'pec.classify';
+  | 'pec.classify'
+  | 'pec.automations';
 
 export interface Page<T> {
   items: T[];
@@ -151,6 +152,8 @@ export interface Lender {
   province: string | null;
   notes: string | null;
   slaDays: number;
+  /** Testo delle PEC automatiche per questo creditore (codice del modello PEC). */
+  pecTemplateCode?: string | null;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -895,4 +898,82 @@ export interface PollResult {
   receipts: number;
   ignored: number;
   errors: string[];
+}
+
+// ── Automazioni PEC ──
+
+export type PecAutomationTrigger = 'FASE' | 'STATO';
+export type PecAutomationTargetKind = 'CREDITORI_POSIZIONI' | 'TIPO_CREDITORE' | 'CREDITORE';
+export type PecAutomationRunStatus = 'IN_CODA' | 'SALTATA' | 'ERRORE';
+
+export interface PecTemplateOption {
+  code: string;
+  name: string;
+  subject: string | null;
+}
+
+export interface PecAutomationTarget {
+  id?: string;
+  kind: PecAutomationTargetKind;
+  lenderKind: LenderKind | null;
+  lender?: { id: string; name: string } | null;
+  lenderId?: string | null;
+  templateCode: string | null;
+}
+
+export interface PecAutomation {
+  id: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+  triggerKind: PecAutomationTrigger;
+  triggerValue: string;
+  department: Department;
+  templateCode: string | null;
+  expectsReply: boolean;
+  attachmentTypeIds: string[];
+  targets: PecAutomationTarget[];
+  stats: { queued: number; skipped: number; errors: number; lastRunAt: string | null };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PecAutomationPayload {
+  name: string;
+  description: string | null;
+  active: boolean;
+  triggerKind: PecAutomationTrigger;
+  triggerValue: string;
+  department: Department;
+  templateCode: string | null;
+  expectsReply: boolean;
+  attachmentTypeIds: string[];
+  targets: { kind: PecAutomationTargetKind; lenderKind?: LenderKind | null; lenderId?: string | null; templateCode?: string | null }[];
+}
+
+export interface PlannedPec {
+  lender: { id: string; name: string; kind: LenderKind; pec: string | null; slaDays: number };
+  positions: { id: string; positionNumber: string }[];
+  textSource: 'DESTINATARIO' | 'CREDITORE' | 'PREDEFINITO' | null;
+  templateCode: string | null;
+  templateName: string | null;
+  subject: string | null;
+  html: string | null;
+  attachments: { id: string; filename: string }[];
+  status: 'DA_INVIARE' | 'SALTATA' | 'ERRORE';
+  reason: string | null;
+}
+
+export interface PecAutomationRun {
+  id: string;
+  automation: { id: string; name: string };
+  contract: { id: string; number: string };
+  client: { id: string; name: string };
+  lender: { id: string; name: string } | null;
+  pec: { id: string; status: PecStatus } | null;
+  status: PecAutomationRunStatus;
+  templateCode: string | null;
+  reason: string | null;
+  manual: boolean;
+  createdAt: string;
 }

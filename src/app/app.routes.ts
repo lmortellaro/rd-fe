@@ -107,6 +107,12 @@ export const routes: Routes = [
         title: 'Modelli documento',
       },
       {
+        path: 'admin/automazioni-pec',
+        canActivate: [permissionGuard('pec.automations')],
+        loadComponent: () => import('./features/pec-automations/pec-automations.page').then((m) => m.PecAutomationsPage),
+        title: 'Automazioni PEC',
+      },
+      {
         path: 'admin/impostazioni',
         canActivate: [permissionGuard('settings.manage')],
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
