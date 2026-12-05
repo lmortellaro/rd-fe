@@ -3,8 +3,8 @@ import { AuthService } from '../auth/auth.service';
 import { PositionsApi } from './positions.api';
 
 /**
- * Posizioni decadute che il legale deve prendere in carico: contatore nel menu per chi è nel
- * reparto legale (le notifiche in-app arrivano in Fase 9). Aggiornato ogni minuto e dopo una decadenza.
+ * Posizioni nella coda del legale (decadute o tolte da una pratica): contatore nel menu per chi le
+ * prende in carico (le notifiche in-app arrivano in Fase 9). Aggiornato ogni minuto e dopo ogni azione.
  */
 @Injectable({ providedIn: 'root' })
 export class PositionCountersService {
@@ -21,7 +21,7 @@ export class PositionCountersService {
   }
 
   refresh() {
-    if (this.auth.user()?.department !== 'LEGALE' || !this.auth.can('positions.read')) {
+    if (!this.auth.can('legal.write')) {
       this.toLegal.set(0);
       return;
     }

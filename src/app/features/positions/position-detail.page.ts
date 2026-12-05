@@ -49,6 +49,7 @@ const OUTCOMES_WITH_AMOUNT: ClosureOutcome[] = ['SALDATA', 'STRALCIATA', 'RISTRU
   ],
   templateUrl: './position-detail.page.html',
   styles: `
+    .legal-link { display: inline-flex; align-items: center; gap: 0.35rem; }
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; }
     .section-head { display: flex; justify-content: space-between; align-items: center; }

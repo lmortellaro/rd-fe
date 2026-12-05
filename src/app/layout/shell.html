@@ -38,7 +38,7 @@
                 <p-badge [value]="pecCount()" severity="warn" class="nav-badge" />
               }
               @if (item.badge === 'legal' && toLegal()) {
-                <p-badge [value]="toLegal()" severity="danger" class="nav-badge clickable" title="Posizioni decadute da prendere in carico" (click)="openLegalQueue($event)" />
+                <p-badge [value]="toLegal()" severity="danger" class="nav-badge" title="Posizioni da prendere in carico" />
               }
             </a>
           }

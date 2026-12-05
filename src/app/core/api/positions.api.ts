@@ -28,6 +28,10 @@ export interface PositionsQuery extends PageQuery {
   status?: PositionStatus;
   productType?: ProductType;
   open?: boolean;
+  /** Coda del legale: posizioni del reparto legale non ancora in una pratica. */
+  legalQueue?: boolean;
+  /** Posizioni attive di una pratica legale. */
+  legalCaseId?: string;
 }
 
 export type PositionsFilter = Omit<PositionsQuery, 'page' | 'pageSize'>;

@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Avatar } from 'primeng/avatar';
 import { Badge } from 'primeng/badge';
 import { Button } from 'primeng/button';
@@ -32,17 +32,9 @@ export class Shell {
     return s ? s.toClassify + s.unread : 0;
   });
 
-  private readonly router = inject(Router);
   private readonly positionCounters = inject(PositionCountersService);
   /** Posizioni decadute da prendere in carico (solo per il reparto legale). */
   protected readonly toLegal = this.positionCounters.toLegal;
-
-  /** Il contatore porta all'elenco filtrato sulle decadute. */
-  protected openLegalQueue(e: Event) {
-    e.preventDefault();
-    e.stopPropagation();
-    void this.router.navigate(['/posizioni'], { queryParams: { stato: 'DECADUTA' } });
-  }
 
   constructor() {
     this.pec.start();

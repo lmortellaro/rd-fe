@@ -44,7 +44,11 @@ export type Permission =
   | 'worklogs.read'
   | 'worklogs.write'
   | 'worklogs.manage'
-  | 'positions.acceleration';
+  | 'positions.acceleration'
+  | 'legal.read'
+  | 'legal.write'
+  | 'proposals.read'
+  | 'proposals.write';
 
 export interface Page<T> {
   items: T[];
@@ -348,10 +352,14 @@ export interface PositionListItem {
   closureOutcome: ClosureOutcome | null;
   finalAmount: Money | null;
   createdAt: string;
+  /** Decadenza dal beneficio del termine (Fase 7). */
+  accelerationDate: string | null;
 }
 
 export interface PositionDetail extends PositionListItem {
   notes: string | null;
+  /** Pratica legale in cui si trova oggi la posizione. */
+  legalCase: { id: string; code: string; status: LegalCaseStatus } | null;
   accelerationDate: string | null;
   closedAt: string | null;
   assignedUser: Ref | null;
@@ -1030,4 +1038,36 @@ export interface WorkScope {
 export interface PositionCounters {
   /** Decadute in attesa che il legale le prenda in carico. */
   toLegal: number;
+}
+
+// ── Fase 8: legale ──
+
+export type LegalCaseStatus = 'APERTA' | 'IN_CORSO' | 'CHIUSA';
+
+export interface LegalCaseListItem {
+  id: string;
+  code: string;
+  title: string;
+  status: LegalCaseStatus;
+  client: { id: string; code: string; displayName: string };
+  assignedUser: Ref | null;
+  positionCount: number;
+  totalDebt: Money;
+  openedAt: string;
+  closedAt: string | null;
+}
+
+export interface LegalCaseDetail extends LegalCaseListItem {
+  notes: string | null;
+  createdBy: Ref | null;
+  positions: PositionListItem[];
+  history: {
+    id: string;
+    position: { id: string; positionNumber: string; lenderName: string };
+    addedAt: string;
+    addedBy: Ref | null;
+    removedAt: string | null;
+    removedBy: Ref | null;
+    removalReason: string | null;
+  }[];
 }

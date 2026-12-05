@@ -24,6 +24,9 @@
     @if (p.assignedDepartment) {
       <span class="muted">Reparto: {{ L.dept[p.assignedDepartment] }}</span>
     }
+    @if (p.legalCase && auth.can('legal.read')) {
+      <a class="legal-link" [routerLink]="['/legale/pratiche', p.legalCase.id]"><i class="pi pi-folder-open"></i> Pratica legale {{ p.legalCase.code }}</a>
+    }
   </div>
 
   @if (p.contract.status !== 'ATTIVO') {

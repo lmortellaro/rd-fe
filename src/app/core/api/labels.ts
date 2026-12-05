@@ -22,6 +22,7 @@ import type {
   PositionStatus,
   ProductType,
   SignatureStatus,
+  LegalCaseStatus,
 } from './models';
 
 export const DEPARTMENT_LABELS: Record<Department, string> = {
@@ -350,4 +351,16 @@ export const PEC_RECEIPT_LABELS: Record<string, string> = {
   MANCATA_CONSEGNA: 'Mancata consegna',
   PREAVVISO_MANCATA_CONSEGNA: 'Preavviso di mancata consegna',
   ALTRO: 'Altra ricevuta',
+};
+
+export const LEGAL_CASE_STATUS_LABELS: Record<LegalCaseStatus, string> = {
+  APERTA: 'Aperta',
+  IN_CORSO: 'In corso',
+  CHIUSA: 'Chiusa',
+};
+
+export const LEGAL_CASE_STATUS_SEVERITY: Record<LegalCaseStatus, Severity> = {
+  APERTA: 'info',
+  IN_CORSO: 'warn',
+  CHIUSA: 'secondary',
 };
