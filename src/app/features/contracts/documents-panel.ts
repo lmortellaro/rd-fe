@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { PhotoPagesDialog } from '../../shared/photo-pages/photo-pages-dialog';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -34,9 +35,10 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
  */
 @Component({
   selector: 'app-documents-panel',
-  imports: [DatePipe, FormsModule, Button, Dialog, InputText, Message, ProgressBar, Select, TableModule, Tag, Textarea, Tooltip],
+  imports: [DatePipe, FormsModule, Button, Dialog, InputText, Message, ProgressBar, Select, TableModule, Tag, Textarea, Tooltip, PhotoPagesDialog],
   template: `
     <input #fileInput type="file" hidden [accept]="accept" (change)="fileChosen($event)" />
+    <app-photo-pages-dialog [(visible)]="photos" [title]="photosTitle()" [busy]="uploadingType() !== null" [allowPdf]="false" (done)="sendPages($event)" />
 
     @if (summary()?.complete && contract().phase === 'ONBOARDING' && contract().status === 'ATTIVO') {
       <div class="cta">
@@ -146,6 +148,7 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
                     <p-button label="Rifiuta" icon="pi pi-times" size="small" severity="danger" [text]="true" (onClick)="askReject(r.document.id, r.type.name)" />
                   } @else if (r.status === 'RICHIESTO') {
                     <p-button label="Carica" icon="pi pi-upload" size="small" [outlined]="true" (onClick)="pick(r.type.id)" [loading]="uploadingType() === r.type.id" />
+                    <p-button icon="pi pi-camera" size="small" [text]="true" pTooltip="Da foto (ritaglio, più pagine)" (onClick)="pickPhotos(r.type.id, r.type.name)" />
                     <p-button icon="pi pi-trash" size="small" severity="secondary" [text]="true" pTooltip="Non richiedere più" (onClick)="removeRequest(r.id)" />
                   }
                 }
@@ -163,6 +166,7 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
           <div class="tools">
             <p-select [options]="types()" optionLabel="name" optionValue="id" [(ngModel)]="otherType" placeholder="Tipo (facoltativo)" [showClear]="true" [filter]="true" appendTo="body" class="w-16rem" />
             <p-button label="Carica documento" icon="pi pi-upload" [outlined]="true" (onClick)="pick(otherType ?? null)" [loading]="uploadingType() === (otherType ?? '')" />
+            <p-button label="Da foto" icon="pi pi-camera" [text]="true" (onClick)="pickPhotos(otherType ?? null, null)" />
           </div>
         }
       </div>
@@ -390,6 +394,33 @@ export class DocumentsPanel {
     this.pendingType = typeId;
     this.fileInput().nativeElement.value = '';
     this.fileInput().nativeElement.click();
+  }
+
+  protected readonly photos = signal(false);
+  protected readonly photosTitle = signal('Documento da foto');
+
+  protected pickPhotos(typeId: string | null, name: string | null) {
+    this.pendingType = typeId;
+    this.photosTitle.set(name ?? this.types().find((t) => t.id === typeId)?.name ?? 'Documento da foto');
+    this.photos.set(true);
+  }
+
+  protected sendPages(pages: Blob[]) {
+    const typeId = this.pendingType ?? undefined;
+    this.uploadingType.set(typeId ?? '');
+    this.api.uploadPages(this.contract().id, pages, { typeId }).subscribe({
+      next: (d) => {
+        this.uploadingType.set(null);
+        this.photos.set(false);
+        this.otherType = null;
+        this.messages.add({ severity: 'success', summary: 'Documento caricato', detail: `${d.filename} (${pages.length} ${pages.length === 1 ? 'pagina' : 'pagine'})` });
+        this.load();
+      },
+      error: (e) => {
+        this.uploadingType.set(null);
+        this.messages.add({ severity: 'error', summary: 'Caricamento non riuscito', detail: apiErrorMessage(e), life: 8000 });
+      },
+    });
   }
 
   protected fileChosen(event: Event) {

@@ -107,6 +107,14 @@ export class DocumentsApi {
     body.append('file', file, file.name);
     return this.http.post<DocumentItem>(`/api/v1/contracts/${contractId}/documents`, body);
   }
+  /** Foto già ritagliate: il server le unisce in un PDF. */
+  uploadPages(contractId: string, pages: Blob[], fields: { typeId?: string; positionId?: string } = {}) {
+    const body = new FormData();
+    if (fields.typeId) body.append('typeId', fields.typeId);
+    if (fields.positionId) body.append('positionId', fields.positionId);
+    pages.forEach((p, i) => body.append('pages', p, `pagina-${i + 1}.jpg`));
+    return this.http.post<DocumentItem>(`/api/v1/contracts/${contractId}/documents/pages`, body);
+  }
   review(id: string, outcome: 'VALIDATO' | 'RIFIUTATO', reason?: string) {
     return this.http.post<DocumentItem>(`/api/v1/documents/${id}/review`, outcome === 'RIFIUTATO' ? { outcome, reason } : { outcome });
   }
@@ -227,5 +235,12 @@ export class PublicUploadApi {
     const form = new FormData();
     form.append('file', file, file.name);
     return this.http.post<PublicUploadInfo>(`${this.url(token)}/requests/${encodeURIComponent(requestId)}`, form);
+  }
+
+  /** Foto già ritagliate: il server le unisce in un PDF. */
+  uploadPages(token: string, requestId: string, pages: Blob[]) {
+    const form = new FormData();
+    pages.forEach((p, i) => form.append('pages', p, `pagina-${i + 1}.jpg`));
+    return this.http.post<PublicUploadInfo>(`${this.url(token)}/requests/${encodeURIComponent(requestId)}/pages`, form);
   }
 }

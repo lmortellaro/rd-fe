@@ -10,6 +10,7 @@ import { PublicUploadApi } from '../../core/api/documents.api';
 import type { PublicUploadInfo, PublicUploadItem } from '../../core/api/models';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { UPLOAD_ACCEPT } from '../contracts/documents-panel';
+import { PhotoPagesDialog } from '../../shared/photo-pages/photo-pages-dialog';
 
 /**
  * Pagina pubblica dove il cliente carica i documenti richiesti, dal telefono o dal computer.
@@ -17,7 +18,7 @@ import { UPLOAD_ACCEPT } from '../contracts/documents-panel';
  */
 @Component({
   selector: 'app-public-upload',
-  imports: [DatePipe, Button, Message, ProgressBar, ProgressSpinner, Tag],
+  imports: [DatePipe, Button, Message, ProgressBar, ProgressSpinner, Tag, PhotoPagesDialog],
   template: `
     <input #fileInput type="file" hidden [accept]="accept" (change)="fileChosen($event)" />
     <div class="page">
@@ -48,7 +49,7 @@ import { UPLOAD_ACCEPT } from '../contracts/documents-panel';
               Grazie, abbiamo ricevuto tutti i documenti richiesti. Li verificheremo e la contatteremo se serve altro.
             </p-message>
           } @else {
-            <p class="hint">Per ogni documento premi «Carica» e scegli un PDF o una foto (anche dalla fotocamera). Massimo un file per documento.</p>
+            <p class="hint">Per ogni documento premi «Carica»: puoi fotografarlo (anche fronte e retro, ritagliando solo il documento) oppure scegliere un PDF.</p>
           }
           @if (error()) {
             <p-message severity="error" class="mb-3">{{ error() }}</p-message>
@@ -92,6 +93,13 @@ import { UPLOAD_ACCEPT } from '../contracts/documents-panel';
           </ul>
         }
       </main>
+      <app-photo-pages-dialog
+        [(visible)]="photos"
+        [title]="target()?.name ?? 'Carica il documento'"
+        [busy]="!!busy()"
+        (done)="sendPages($event)"
+        (pdf)="choosePdf()"
+      />
       <footer class="muted">I file viaggiano su connessione cifrata e sono visibili solo allo studio che segue la pratica.</footer>
     </div>
   `,
@@ -136,7 +144,8 @@ export class PublicUploadPage {
   protected readonly fatal = signal<{ gone: boolean; message: string } | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
-  private target: PublicUploadItem | null = null;
+  protected readonly target = signal<PublicUploadItem | null>(null);
+  protected readonly photos = signal(false);
 
   protected readonly sent = computed(() => this.info()?.items.filter((i) => i.status !== 'RICHIESTO').length ?? 0);
   protected readonly allSent = computed(() => {
@@ -173,16 +182,40 @@ export class PublicUploadPage {
   }
 
   protected choose(item: PublicUploadItem) {
-    this.target = item;
+    this.target.set(item);
     this.error.set(null);
+    this.photos.set(true);
+  }
+
+  /** "Ho già un PDF": scelta di un file come prima. */
+  protected choosePdf() {
+    this.photos.set(false);
     const el = this.fileInput().nativeElement;
     el.value = '';
     el.click();
   }
 
+  protected sendPages(pages: Blob[]) {
+    const item = this.target();
+    if (!item) return;
+    this.busy.set(item.id);
+    this.api.uploadPages(this.token(), item.id, pages).subscribe({
+      next: (info) => {
+        this.busy.set(null);
+        this.photos.set(false);
+        this.info.set(info);
+      },
+      error: (e) => {
+        this.busy.set(null);
+        this.photos.set(false);
+        this.error.set(`${item.name}: ${apiErrorMessage(e)}`);
+      },
+    });
+  }
+
   protected fileChosen(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
-    const item = this.target;
+    const item = this.target();
     if (!file || !item) return;
     this.busy.set(item.id);
     this.api.upload(this.token(), item.id, file).subscribe({
