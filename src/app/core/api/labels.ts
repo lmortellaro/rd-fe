@@ -54,6 +54,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'assign-agency': 'Affidamento a recupero',
   'end-agency': 'Fine affidamento',
   'grant-defaults': 'Permessi di default',
+  'edit-pages': 'Modifica pagine',
 };
 
 export const AUDIT_ENTITY_LABELS: Record<string, string> = {

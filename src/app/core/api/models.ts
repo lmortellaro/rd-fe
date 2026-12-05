@@ -436,7 +436,14 @@ export interface DocumentItem {
   positionId?: string | null;
   reviewedAt?: string | null;
   rejectionReason?: string | null;
+  /** Versione precedente (sostituita da questa modificando le pagine). */
+  previousVersionId?: string | null;
+  /** Valorizzata se questa versione è stata sostituita. */
+  replacedAt?: string | null;
 }
+
+/** Pagina della nuova versione di un documento: dall'originale (indice da 0) o da un'immagine inviata. */
+export type PageSpec = { keep: number; rotate: 0 | 90 | 180 | 270 } | { image: number };
 
 export type SignatureStatus = 'ATTIVA' | 'FIRMATA' | 'ANNULLATA' | 'SCADUTA' | 'BLOCCATA';
 

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { PhotoPagesDialog } from '../../shared/photo-pages/photo-pages-dialog';
+import { PhotoPagesDialog, type EditedPages } from '../../shared/photo-pages/photo-pages-dialog';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -39,6 +39,7 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
   template: `
     <input #fileInput type="file" hidden [accept]="accept" (change)="fileChosen($event)" />
     <app-photo-pages-dialog [(visible)]="photos" [title]="photosTitle()" [busy]="uploadingType() !== null" [allowPdf]="false" (done)="sendPages($event)" />
+    <app-photo-pages-dialog #editor [(visible)]="editorOpen" [title]="editTitle()" [busy]="savingEdit()" [allowPdf]="false" (edited)="saveEdit($event)" />
 
     @if (summary()?.complete && contract().phase === 'ONBOARDING' && contract().status === 'ATTIVO') {
       <div class="cta">
@@ -146,6 +147,9 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
                   @if (r.status === 'RICEVUTO' && r.document) {
                     <p-button label="Valida" icon="pi pi-check" size="small" severity="success" [outlined]="true" (onClick)="validate(r.document.id)" [loading]="busy() === r.document.id" />
                     <p-button label="Rifiuta" icon="pi pi-times" size="small" severity="danger" [text]="true" (onClick)="askReject(r.document.id, r.type.name)" />
+                  }
+                  @if (r.document && editable(docById(r.document.id)); as d) {
+                    <p-button icon="pi pi-pencil" size="small" severity="secondary" [text]="true" pTooltip="Modifica pagine (ritaglia, ruota, elimina)" (onClick)="editPages(d)" />
                   } @else if (r.status === 'RICHIESTO') {
                     <p-button label="Carica" icon="pi pi-upload" size="small" [outlined]="true" (onClick)="pick(r.type.id)" [loading]="uploadingType() === r.type.id" />
                     <p-button icon="pi pi-camera" size="small" [text]="true" pTooltip="Da foto (ritaglio, più pagine)" (onClick)="pickPhotos(r.type.id, r.type.name)" />
@@ -181,6 +185,9 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
               @if (d.type) {
                 <br /><small class="muted">{{ d.type.name }}</small>
               }
+              @if (d.previousVersionId) {
+                <br /><a class="link small" (click)="showVersions(d)"><i class="pi pi-history"></i> Versioni precedenti</a>
+              }
             </td>
             <td>{{ sourceLabel[d.source] }}</td>
             <td>
@@ -195,6 +202,9 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
               @if (canWrite() && d.status === 'RICEVUTO') {
                 <p-button icon="pi pi-check" size="small" severity="success" [text]="true" pTooltip="Valida" (onClick)="validate(d.id)" />
                 <p-button icon="pi pi-times" size="small" severity="danger" [text]="true" pTooltip="Rifiuta" (onClick)="askReject(d.id, d.filename)" />
+              }
+              @if (editable(d)) {
+                <p-button icon="pi pi-pencil" size="small" severity="secondary" [text]="true" pTooltip="Modifica pagine (ritaglia, ruota, elimina)" (onClick)="editPages(d)" />
               }
               <p-button icon="pi pi-external-link" size="small" severity="secondary" [text]="true" pTooltip="Apri" (onClick)="open(d.id)" />
             </td>
@@ -218,6 +228,26 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
           <p-button icon="pi pi-copy" label="Copia" (onClick)="copy(c.link)" />
         </div>
         <p class="muted small mt-3">Valido fino al {{ c.info.expiresAt | date: 'dd/MM/yyyy' }}. Il link è mostrato solo ora.</p>
+      }
+    </p-dialog>
+
+    <p-dialog [header]="'Versioni precedenti · ' + (versions()?.doc?.filename ?? '')" [visible]="!!versions()" (visibleChange)="!$event && versions.set(null)" [modal]="true" [style]="{ width: '40rem' }" [draggable]="false">
+      @if (versions(); as v) {
+        <p class="muted small">La versione attuale è quella in elenco; le precedenti restano archiviate con il loro file originale.</p>
+        <p-table [value]="v.list" size="small">
+          <ng-template #header>
+            <tr><th>File</th><th>Caricata il</th><th>Sostituita il</th><th class="num">Dimensione</th><th></th></tr>
+          </ng-template>
+          <ng-template #body let-x>
+            <tr>
+              <td><a class="link" (click)="open(x.id)">{{ x.filename }}</a></td>
+              <td>{{ x.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ x.replacedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td class="num">{{ size(x.size) }}</td>
+              <td class="actions"><p-button icon="pi pi-external-link" size="small" severity="secondary" [text]="true" pTooltip="Apri" (onClick)="open(x.id)" /></td>
+            </tr>
+          </ng-template>
+        </p-table>
       }
     </p-dialog>
 
@@ -255,6 +285,7 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
     .bar { width: 12rem; height: 0.5rem; }
     .tools { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
     .actions { text-align: right; white-space: nowrap; }
+    .num { text-align: right; }
     .link { cursor: pointer; color: var(--p-primary-color); }
     .rejected { color: var(--p-red-600); }
     .hint { font-size: 0.8rem; margin: 0.5rem 0 0; }
@@ -278,6 +309,7 @@ export class DocumentsPanel {
   private readonly messages = inject(MessageService);
   private readonly auth = inject(AuthService);
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly editor = viewChild.required<PhotoPagesDialog>('editor');
 
   protected readonly accept = UPLOAD_ACCEPT;
   protected readonly reqLabel = DOCUMENT_REQUEST_STATUS_LABELS as Record<string, string>;
@@ -403,6 +435,60 @@ export class DocumentsPanel {
     this.pendingType = typeId;
     this.photosTitle.set(name ?? this.types().find((t) => t.id === typeId)?.name ?? 'Documento da foto');
     this.photos.set(true);
+  }
+
+  // Modifica delle pagine di un documento esistente (nuova versione).
+  protected readonly editorOpen = signal(false);
+  protected readonly editTitle = signal('');
+  protected readonly savingEdit = signal(false);
+  protected readonly versions = signal<{ doc: DocumentItem; list: DocumentItem[] } | null>(null);
+  private editingDoc: DocumentItem | null = null;
+
+  protected docById(id: string) {
+    return this.documents().find((d) => d.id === id) ?? null;
+  }
+
+  /** Si modificano PDF e immagini arrivati da fuori; i documenti generati o firmati no. */
+  protected editable(d: DocumentItem | null): DocumentItem | null {
+    const ok =
+      !!d && this.canWrite() && !d.replacedAt && ['UPLOAD', 'EMAIL', 'PEC'].includes(d.source) && ['application/pdf', 'image/jpeg', 'image/png'].includes(d.mime);
+    return ok ? d : null;
+  }
+
+  protected editPages(d: DocumentItem) {
+    this.editingDoc = d;
+    this.editTitle.set(`Modifica pagine · ${d.type?.name ?? d.filename}`);
+    this.api.content(d.id).subscribe({
+      next: (blob) => void this.editor().edit(blob, d.mime),
+      error: (e) => this.messages.add({ severity: 'error', summary: 'Documento non disponibile', detail: apiErrorMessage(e) }),
+    });
+  }
+
+  protected saveEdit(out: EditedPages) {
+    const d = this.editingDoc;
+    if (!d) return;
+    this.savingEdit.set(true);
+    this.api.editPages(d.id, out.layout, out.images).subscribe({
+      next: (nd) => {
+        this.savingEdit.set(false);
+        this.editorOpen.set(false);
+        const n = out.layout.length;
+        this.messages.add({
+          severity: 'success',
+          summary: 'Nuova versione salvata',
+          detail: `${nd.filename}: ${n} ${n === 1 ? 'pagina' : 'pagine'}. La versione precedente resta archiviata.`,
+        });
+        this.load();
+      },
+      error: (e) => {
+        this.savingEdit.set(false);
+        this.messages.add({ severity: 'error', summary: 'Modifica non salvata', detail: apiErrorMessage(e), life: 8000 });
+      },
+    });
+  }
+
+  protected showVersions(d: DocumentItem) {
+    this.api.versions(d.id).subscribe((list) => this.versions.set({ doc: d, list }));
   }
 
   protected sendPages(pages: Blob[]) {

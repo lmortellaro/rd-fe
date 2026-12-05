@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { toParams } from './http-params';
 import type {
   DocumentItem,
+  PageSpec,
   DocumentKit,
   DocumentRequestsSummary,
   DocumentType,
@@ -114,6 +115,17 @@ export class DocumentsApi {
     if (fields.positionId) body.append('positionId', fields.positionId);
     pages.forEach((p, i) => body.append('pages', p, `pagina-${i + 1}.jpg`));
     return this.http.post<DocumentItem>(`/api/v1/contracts/${contractId}/documents/pages`, body);
+  }
+  /** Nuova versione con le pagine modificate (ritagliate, ruotate, eliminate); la vecchia resta archiviata. */
+  editPages(id: string, layout: PageSpec[], images: Blob[]) {
+    const body = new FormData();
+    body.append('layout', JSON.stringify(layout));
+    images.forEach((p, i) => body.append('pages', p, `pagina-${i + 1}.jpg`));
+    return this.http.post<DocumentItem>(`/api/v1/documents/${id}/pages`, body);
+  }
+  /** Versioni precedenti, dalla più recente. */
+  versions(id: string) {
+    return this.http.get<DocumentItem[]>(`/api/v1/documents/${id}/versions`);
   }
   review(id: string, outcome: 'VALIDATO' | 'RIFIUTATO', reason?: string) {
     return this.http.post<DocumentItem>(`/api/v1/documents/${id}/review`, outcome === 'RIFIUTATO' ? { outcome, reason } : { outcome });
