@@ -7,7 +7,7 @@
 }
 
 .sidebar {
-  background: var(--p-surface-900);
+  background: var(--rd-night);
   color: var(--p-surface-200);
   display: flex;
   flex-direction: column;
@@ -25,7 +25,7 @@
   font-weight: 700;
   font-size: 1.05rem;
   color: #fff;
-  i { font-size: 1.3rem; color: var(--p-primary-300); }
+  i { font-size: 1.3rem; color: var(--rd-gold); }
 }
 
 .section-title {
@@ -47,8 +47,9 @@
   text-decoration: none;
   font-size: 0.92rem;
   i { width: 1.1rem; text-align: center; }
-  &:hover:not(.disabled) { background: var(--p-surface-800); color: #fff; }
-  &.active { background: var(--p-primary-700); color: #fff; }
+  &:hover:not(.disabled) { background: var(--rd-night-hover); color: #fff; }
+  &.active { background: var(--p-primary-500); color: #fff; box-shadow: inset 3px 0 0 var(--rd-gold); }
+  &.active i { color: var(--rd-gold-light); }
   &.disabled { opacity: 0.45; cursor: default; }
   .soon {
     margin-left: auto;
