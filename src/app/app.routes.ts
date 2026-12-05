@@ -9,6 +9,12 @@ export const routes: Routes = [
     title: 'Accesso',
   },
   {
+    // Pagina pubblica di firma: fuori dalla shell e senza sessione (il token del link è la credenziale).
+    path: 'firma/:token',
+    loadComponent: () => import('./features/signature/public-signature.page').then((m) => m.PublicSignaturePage),
+    title: 'Firma del documento',
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
@@ -56,6 +62,12 @@ export const routes: Routes = [
         canActivate: [permissionGuard('catalog.manage')],
         loadComponent: () => import('./features/admin/catalog.page').then((m) => m.CatalogPage),
         title: 'Catalogo servizi',
+      },
+      {
+        path: 'admin/modelli',
+        canActivate: [permissionGuard('templates.manage')],
+        loadComponent: () => import('./features/admin/templates.page').then((m) => m.TemplatesPage),
+        title: 'Modelli documento',
       },
       {
         path: 'admin/registro',

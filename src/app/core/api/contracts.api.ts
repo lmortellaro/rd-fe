@@ -83,6 +83,10 @@ export class ContractsApi {
   cancel(id: string, reason: string) {
     return this.http.post<ContractDetail>(`${this.base}/${id}/cancel`, { reason });
   }
+  /** Recesso comunicato dal cliente entro il termine (14 giorni dalla firma). */
+  withdraw(id: string, body: { notifiedOn: string; notes?: string | null }) {
+    return this.http.post<ContractDetail>(`${this.base}/${id}/withdraw`, body);
+  }
 
   // Piano rate
   previewPlan(body: PlanParamsPayload & { firstDueDate: string; services: (ServiceLinePayload & { key: string })[] }) {

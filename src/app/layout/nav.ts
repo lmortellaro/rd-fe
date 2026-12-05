@@ -40,6 +40,7 @@ export const NAV: NavSection[] = [
       { label: 'Utenti', icon: 'pi pi-user-edit', link: '/admin/utenti', permission: 'users.manage' },
       { label: 'Ruoli e permessi', icon: 'pi pi-shield', link: '/admin/ruoli', permission: 'roles.manage' },
       { label: 'Catalogo servizi', icon: 'pi pi-list', link: '/admin/catalogo', permission: 'catalog.manage' },
+      { label: 'Modelli documento', icon: 'pi pi-file-edit', link: '/admin/modelli', permission: 'templates.manage' },
       { label: 'Registro attività', icon: 'pi pi-history', link: '/admin/registro', permission: 'audit.read' },
     ],
   },

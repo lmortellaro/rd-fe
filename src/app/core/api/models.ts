@@ -21,7 +21,10 @@ export type Permission =
   | 'contracts.write'
   | 'positions.read'
   | 'positions.write'
-  | 'payments.read';
+  | 'payments.read'
+  // Fase 3
+  | 'templates.manage'
+  | 'contracts.withdraw';
 
 export interface Page<T> {
   items: T[];
@@ -218,6 +221,10 @@ export interface AmendmentItem {
   createdAt: string;
   services: ContractServiceItem[];
   positionsCount: number;
+  // Fase 3
+  signatureMethod: 'MANUALE' | 'OTP' | null;
+  /** Documento firmato (PDF con pagina di evidenze) se firmata con OTP. */
+  documentId: string | null;
 }
 
 export interface ContractDetail extends ContractListItem {
@@ -246,7 +253,10 @@ export interface ContractDetail extends ContractListItem {
     user: Ref | null;
     createdAt: string;
   }[];
-  can: { edit: boolean; sign: boolean; cancel: boolean; amend: boolean };
+  can: { edit: boolean; sign: boolean; cancel: boolean; amend: boolean; withdraw: boolean };
+  // Fase 3
+  /** Documento firmato (PDF con pagina di evidenze) se firmato con OTP. */
+  documentId: string | null;
 }
 
 export interface PlanPreviewInstallment {
@@ -365,4 +375,84 @@ export interface SearchResult {
   clients: { id: string; code: string; displayName: string; kind: ClientKind; taxCode: string | null }[];
   contracts: { id: string; number: string; clientName: string; phase: ContractPhase; status: ContractStatus }[];
   positions: { id: string; positionNumber: string; lenderName: string; clientName: string; status: PositionStatus }[];
+}
+
+// ── Fase 3: modelli, documenti, firma OTP ───────────────────────────────────
+
+export type DocumentTemplateKind = 'CONTRATTO' | 'INTEGRAZIONE' | 'PROPOSTA' | 'PIANO_RATEALE' | 'EMAIL' | 'PEC';
+
+export interface TemplateItem {
+  id: string;
+  kind: DocumentTemplateKind;
+  code: string;
+  name: string;
+  subject: string | null;
+  version: number;
+  active: boolean;
+  createdAt: string;
+  createdBy: string | null;
+}
+
+export interface TemplateDetail extends TemplateItem {
+  html: string;
+  versions: { id: string; version: number; createdAt: string; createdBy: string | null }[];
+}
+
+export interface Placeholder {
+  token: string;
+  label: string;
+  group: string;
+}
+
+export type DocumentSource = 'UPLOAD' | 'EMAIL' | 'PEC' | 'GENERATO' | 'FIRMA';
+
+export interface DocumentItem {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  source: DocumentSource;
+  createdAt: string;
+}
+
+export type SignatureStatus = 'ATTIVA' | 'FIRMATA' | 'ANNULLATA' | 'SCADUTA' | 'BLOCCATA';
+
+export interface SignatureRequestItem {
+  id: string;
+  kind: 'CONTRATTO' | 'INTEGRAZIONE';
+  amendmentId: string | null;
+  status: SignatureStatus;
+  phoneMasked: string;
+  expiresAt: string;
+  otpSends: number;
+  attempts: number;
+  signedAt: string | null;
+  ip: string | null;
+  documentId: string;
+  documentSha256: string;
+  signedDocumentId: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  cancelledAt: string | null;
+}
+
+export interface SignatureLink {
+  request: SignatureRequestItem;
+  link: string;
+}
+
+export interface PublicSignatureInfo {
+  status: SignatureStatus;
+  kind: 'CONTRATTO' | 'INTEGRAZIONE';
+  title: string;
+  companyName: string;
+  clientName: string;
+  phoneMasked: string;
+  expiresAt: string;
+  otpSentAt: string | null;
+  resendAvailableAt: string | null;
+  sendsLeft: number;
+  attemptsLeft: number;
+  signedAt: string | null;
 }

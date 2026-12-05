@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { Message } from 'primeng/message';
 import { TableModule } from 'primeng/table';
@@ -13,6 +14,7 @@ import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import type { Observable } from 'rxjs';
 import { ContractsApi } from '../../core/api/contracts.api';
+import { openBlob, SignaturesApi } from '../../core/api/documents.api';
 import {
   AMENDMENT_STATUS_LABELS,
   CONTRACT_PHASE_LABELS,
@@ -28,19 +30,28 @@ import {
   POSITION_STATUS_SEVERITY,
   PRODUCT_TYPE_LABELS,
 } from '../../core/api/labels';
-import type { AmendmentItem, ContractDetail, PaymentPlan, PlanPreview, PlanSummary, PositionListItem } from '../../core/api/models';
+import type {
+  AmendmentItem,
+  ContractDetail,
+  PaymentPlan,
+  PlanPreview,
+  PlanSummary,
+  PositionListItem,
+  SignatureLink,
+} from '../../core/api/models';
 import { PositionsApi } from '../../core/api/positions.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
-import { toIsoDate } from '../../shared/dates';
+import { fromIsoDate, toIsoDate } from '../../shared/dates';
 import { DashPipe } from '../../shared/empty-dash.pipe';
 import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
 import { PlanTable, type PlanRow } from '../../shared/plan-table';
 import { AmendmentDialog } from './amendment-dialog';
 import { PositionDialog } from './position-dialog';
+import { SignaturePanel } from './signature-panel';
 
-type PromptKind = 'sign' | 'cancel';
+type PromptKind = 'sign' | 'cancel' | 'withdraw';
 interface Prompt {
   kind: PromptKind;
   title: string;
@@ -52,7 +63,7 @@ interface Prompt {
   selector: 'app-contract-detail',
   imports: [
     DatePipe, FormsModule, RouterLink, Button, DatePicker, Dialog, Message, TableModule, Tabs, TabList, Tab, TabPanels,
-    TabPanel, Tag, Textarea, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog,
+    TabPanel, Tag, Textarea, InputText, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
   ],
   templateUrl: './contract-detail.page.html',
   styles: `
@@ -62,6 +73,8 @@ interface Prompt {
     .amendment header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .num { text-align: right; }
     ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+    .link-box { display: flex; gap: 0.5rem; align-items: center; }
+    .link-box input { flex: 1; font-family: var(--font-mono, monospace); font-size: 0.8rem; }
   `,
 })
 export class ContractDetailPage {
@@ -72,6 +85,7 @@ export class ContractDetailPage {
   private readonly positionsApi = inject(PositionsApi);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
+  private readonly signatures = inject(SignaturesApi);
 
   protected readonly contract = signal<ContractDetail | null>(null);
   protected readonly notFound = signal(false);
@@ -135,6 +149,22 @@ export class ContractDetailPage {
   protected readonly busy = signal(false);
   protected readonly today = new Date();
 
+  // Firma OTP
+  /** Link appena creato o rinnovato: mostrato una sola volta (sul DB c'è solo l'hash del token). */
+  protected readonly signatureLink = signal<SignatureLink | null>(null);
+  protected readonly signaturesVersion = signal(0);
+  protected readonly tab = signal('riepilogo');
+
+  /** Giorni che restano per il recesso (0 = ultimo giorno), null se non applicabile. */
+  protected readonly withdrawalDaysLeft = computed(() => {
+    const c = this.contract();
+    if (!c?.withdrawalDeadline || !c.can.withdraw) return null;
+    const deadline = fromIsoDate(c.withdrawalDeadline)!;
+    const today = new Date(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+    return Math.round((deadline.getTime() - today.getTime()) / 86_400_000);
+  });
+  protected readonly signedDate = computed(() => fromIsoDate(this.contract()?.signedAt?.slice(0, 10)));
+
   constructor() {
     effect(() => this.load(this.id()));
   }
@@ -196,7 +226,12 @@ export class ContractDetailPage {
     this.promptDate = new Date();
     this.promptReason = '';
     this.promptError.set(null);
-    this.prompt.set({ kind, amendment, title: kind === 'sign' ? `Registra la firma su carta per ${what}` : `Annulla ${what}` });
+    const titles: Record<PromptKind, string> = {
+      sign: `Registra la firma su carta per ${what}`,
+      cancel: `Annulla ${what}`,
+      withdraw: 'Registra il recesso del cliente',
+    };
+    this.prompt.set({ kind, amendment, title: titles[kind] });
   }
 
   protected confirmPrompt() {
@@ -208,6 +243,10 @@ export class ContractDetailPage {
       const date = toIsoDate(this.promptDate);
       if (!date) return;
       req = p.amendment ? this.api.signAmendment(p.amendment.id, date) : this.api.signManually(c.id, date);
+    } else if (p.kind === 'withdraw') {
+      const date = toIsoDate(this.promptDate);
+      if (!date) return;
+      req = this.api.withdraw(c.id, { notifiedOn: date, notes: this.promptReason.trim() || null });
     } else {
       if (!this.promptReason.trim()) return;
       req = p.amendment ? this.api.cancelAmendment(p.amendment.id, this.promptReason.trim()) : this.api.cancel(c.id, this.promptReason.trim());
@@ -217,7 +256,8 @@ export class ContractDetailPage {
       next: (updated) => {
         this.busy.set(false);
         this.prompt.set(null);
-        this.messages.add({ severity: 'success', summary: p.kind === 'sign' ? 'Firma registrata' : 'Annullamento registrato' });
+        const done: Record<PromptKind, string> = { sign: 'Firma registrata', cancel: 'Annullamento registrato', withdraw: 'Recesso registrato' };
+        this.messages.add({ severity: 'success', summary: done[p.kind] });
         this.refresh(updated);
       },
       error: (e) => {
@@ -229,5 +269,50 @@ export class ContractDetailPage {
 
   protected closePrompt() {
     this.prompt.set(null);
+  }
+
+  // Firma con OTP (contratto o integrazione)
+  protected sendForSignature(amendment: AmendmentItem | null = null) {
+    const c = this.contract();
+    if (!c) return;
+    this.busy.set(true);
+    const req = amendment ? this.signatures.requestForAmendment(amendment.id) : this.signatures.requestForContract(c.id);
+    req.subscribe({
+      next: (link) => {
+        this.busy.set(false);
+        this.showLink(link);
+        this.refresh();
+      },
+      error: (e) => {
+        this.busy.set(false);
+        this.messages.add({ severity: 'warn', summary: 'Invio in firma non riuscito', detail: apiErrorMessage(e), life: 8000 });
+      },
+    });
+  }
+
+  protected showLink(link: SignatureLink) {
+    this.signatureLink.set(link);
+    this.signaturesVersion.update((v) => v + 1);
+  }
+
+  protected async copyLink() {
+    const link = this.signatureLink()?.link;
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.messages.add({ severity: 'success', summary: 'Link copiato' });
+    } catch {
+      this.messages.add({ severity: 'warn', summary: 'Copia non riuscita', detail: 'Seleziona il link e copialo a mano' });
+    }
+  }
+
+  protected previewDocument(amendment: AmendmentItem | null = null) {
+    const c = this.contract();
+    if (!c) return;
+    const req = amendment ? this.signatures.previewAmendment(amendment.id) : this.signatures.previewContract(c.id);
+    req.subscribe({
+      next: (pdf) => openBlob(pdf),
+      error: () => this.messages.add({ severity: 'warn', summary: 'Anteprima non disponibile', detail: 'Controlla che esista un modello attivo' }),
+    });
   }
 }

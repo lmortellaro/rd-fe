@@ -4,6 +4,8 @@ import type {
   ContractPhase,
   ContractStatus,
   Department,
+  DocumentSource,
+  DocumentTemplateKind,
   GuaranteeType,
   InstallmentStatus,
   LenderKind,
@@ -14,6 +16,7 @@ import type {
   PlanStatus,
   PositionStatus,
   ProductType,
+  SignatureStatus,
 } from './models';
 
 export const DEPARTMENT_LABELS: Record<Department, string> = {
@@ -192,3 +195,37 @@ export const toOptions = <K extends string>(labels: Record<K, string>) =>
   (Object.entries(labels) as [K, string][]).map(([value, label]) => ({ value, label }));
 
 export type PermissionLabelMap = Record<Permission, string>;
+
+// Fase 3
+export const TEMPLATE_KIND_LABELS: Record<DocumentTemplateKind, string> = {
+  CONTRATTO: 'Contratto',
+  INTEGRAZIONE: 'Integrazione',
+  PROPOSTA: 'Proposta',
+  PIANO_RATEALE: 'Piano rateale',
+  EMAIL: 'Email',
+  PEC: 'PEC',
+};
+
+export const SIGNATURE_STATUS_LABELS: Record<SignatureStatus, string> = {
+  ATTIVA: 'In attesa di firma',
+  FIRMATA: 'Firmata',
+  ANNULLATA: 'Annullata',
+  SCADUTA: 'Scaduta',
+  BLOCCATA: 'Bloccata (tentativi esauriti)',
+};
+
+export const SIGNATURE_STATUS_SEVERITY: Record<SignatureStatus, Severity> = {
+  ATTIVA: 'info',
+  FIRMATA: 'success',
+  ANNULLATA: 'secondary',
+  SCADUTA: 'warn',
+  BLOCCATA: 'danger',
+};
+
+export const DOCUMENT_SOURCE_LABELS: Record<DocumentSource, string> = {
+  UPLOAD: 'Caricato',
+  EMAIL: 'Email',
+  PEC: 'PEC',
+  GENERATO: 'Generato',
+  FIRMA: 'Firmato (OTP)',
+};

@@ -11,11 +11,18 @@
         <p-button label="Modifica servizi e piano" icon="pi pi-pencil" severity="secondary" [outlined]="true" [routerLink]="['/contratti', c.id, 'modifica']" />
       }
       @if (c.can.sign) {
-        <p-button label="Registra firma" icon="pi pi-pen-to-square" (onClick)="openPrompt('sign')" />
+        <p-button label="Anteprima documento" icon="pi pi-file-pdf" severity="secondary" [text]="true" (onClick)="previewDocument()" />
+        <p-button label="Firma su carta" icon="pi pi-pen-to-square" severity="secondary" [outlined]="true" (onClick)="openPrompt('sign')" />
+        @if (c.phase === 'BOZZA') {
+          <p-button label="Invia in firma (OTP)" icon="pi pi-send" (onClick)="sendForSignature()" [loading]="busy()" [disabled]="c.positionsCount === 0" />
+        }
       }
       @if (c.can.amend) {
         <p-button label="Nuova integrazione" icon="pi pi-plus" (onClick)="newAmendment()" />
       }
+    }
+    @if (c.can.withdraw && auth.can('contracts.withdraw')) {
+      <p-button label="Registra recesso" icon="pi pi-undo" severity="danger" [outlined]="true" (onClick)="openPrompt('withdraw')" />
     }
   </app-page-header>
 
@@ -25,20 +32,36 @@
     @if (c.signedAt) {
       <p-tag [value]="'Pagamenti: ' + L.pay[c.paymentStatus]" [severity]="$any(L.paySev[c.paymentStatus])" />
     }
-    @if (c.withdrawalDeadline && c.status === 'ATTIVO') {
-      <span class="muted">Recesso possibile fino al {{ c.withdrawalDeadline | date: 'dd/MM/yyyy' }}</span>
+    @if (c.signatureMethod === 'OTP' && c.documentId) {
+      <p-button label="Contratto firmato" icon="pi pi-verified" size="small" severity="success" [text]="true" (onClick)="tab.set('firma')" />
     }
   </div>
 
+  @if (withdrawalDaysLeft(); as days) {
+    <p-message severity="info" class="mb-3" icon="pi pi-hourglass">
+      Periodo di recesso in corso: il cliente può recedere fino al <strong>{{ c.withdrawalDeadline | date: 'dd/MM/yyyy' }}</strong>
+      ({{ days === 1 ? 'manca 1 giorno' : 'mancano ' + days + ' giorni' }}).
+    </p-message>
+  } @else if (withdrawalDaysLeft() === 0) {
+    <p-message severity="warn" class="mb-3" icon="pi pi-hourglass">
+      Oggi è l'ultimo giorno utile per il recesso ({{ c.withdrawalDeadline | date: 'dd/MM/yyyy' }}).
+    </p-message>
+  }
+
   @if (c.status !== 'ATTIVO') {
     <p-message severity="error" class="mb-3">
-      Contratto {{ L.status[c.status].toLowerCase() }}{{ c.cancelledAt ? ' il ' + (c.cancelledAt | date: 'dd/MM/yyyy') : '' }}: nessuna lavorazione è possibile.
+      Contratto {{ L.status[c.status].toLowerCase() }}{{ c.cancelledAt ? ' il ' + (c.cancelledAt | date: 'dd/MM/yyyy') : '' }}{{ c.withdrawnAt ? ' (recesso comunicato il ' + (c.withdrawnAt | date: 'dd/MM/yyyy') + ')' : '' }}: nessuna lavorazione è possibile.
     </p-message>
   } @else if (c.phase === 'BOZZA' && c.positionsCount === 0) {
     <p-message severity="warn" class="mb-3">Aggiungi almeno una posizione prima di registrare la firma.</p-message>
+  } @else if (c.phase === 'IN_FIRMA') {
+    <p-message severity="info" class="mb-3" icon="pi pi-send">
+      In attesa della firma del cliente con OTP. Link, rinnovi e annullamento nella scheda
+      <a href="javascript:void(0)" (click)="tab.set('firma')">Firma e documenti</a>.
+    </p-message>
   }
 
-  <p-tabs value="riepilogo">
+  <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))">
     <p-tablist>
       <p-tab value="riepilogo"><i class="pi pi-file"></i> Riepilogo</p-tab>
       @if (auth.can('payments.read')) {
@@ -46,6 +69,7 @@
       }
       <p-tab value="posizioni"><i class="pi pi-briefcase"></i> Posizioni ({{ c.positionsCount }})</p-tab>
       <p-tab value="integrazioni"><i class="pi pi-clone"></i> Integrazioni ({{ c.amendments.length }})</p-tab>
+      <p-tab value="firma"><i class="pi pi-verified"></i> Firma e documenti</p-tab>
       <p-tab value="stato"><i class="pi pi-history"></i> Stato</p-tab>
     </p-tablist>
     <p-tabpanels>
@@ -149,8 +173,12 @@
                   <p-button label="Modifica" icon="pi pi-pencil" size="small" [text]="true" (onClick)="editAmendment(a)" />
                   <p-button label="Aggiungi posizione" icon="pi pi-plus" size="small" [text]="true" (onClick)="addPosition(a.id)" />
                   <p-button label="Anteprima piano" icon="pi pi-eye" size="small" [text]="true" (onClick)="previewAmendment(a)" />
+                  <p-button label="Documento" icon="pi pi-file-pdf" size="small" [text]="true" (onClick)="previewDocument(a)" />
                   <p-button label="Annulla" icon="pi pi-ban" size="small" severity="danger" [text]="true" (onClick)="openPrompt('cancel', a)" />
-                  <p-button label="Registra firma" icon="pi pi-pen-to-square" size="small" (onClick)="openPrompt('sign', a)" />
+                  <p-button label="Firma su carta" icon="pi pi-pen-to-square" size="small" severity="secondary" [outlined]="true" (onClick)="openPrompt('sign', a)" />
+                  @if (a.status === 'BOZZA') {
+                    <p-button label="Invia in firma (OTP)" icon="pi pi-send" size="small" (onClick)="sendForSignature(a)" [loading]="busy()" />
+                  }
                 </div>
               }
             </header>
@@ -160,7 +188,12 @@
               }
               <li class="muted">{{ a.positionsCount }} posizioni aggiunte</li>
               @if (a.signedAt) {
-                <li class="muted">Firmata il {{ a.signedAt | date: 'dd/MM/yyyy' }}</li>
+                <li class="muted">
+                  Firmata il {{ a.signedAt | date: 'dd/MM/yyyy' }}{{ a.signatureMethod === 'OTP' ? ' con OTP' : a.signatureMethod === 'MANUALE' ? ' su carta' : '' }}
+                  @if (a.documentId) {
+                    · <a href="javascript:void(0)" (click)="tab.set('firma')">documento firmato</a>
+                  }
+                </li>
               }
             </ul>
             @if (amendmentPreview()?.amendmentId === a.id) {
@@ -178,6 +211,12 @@
           <p class="muted">
             Nessuna integrazione. Dopo la firma, servizi e posizioni nuovi si aggiungono con un'integrazione, senza creare un nuovo contratto.
           </p>
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="firma">
+        @if (tab() === 'firma') {
+          <app-signature-panel [contract]="c" [version]="signaturesVersion()" (linkCreated)="showLink($event)" (changed)="refresh()" />
         }
       </p-tabpanel>
 
@@ -201,8 +240,23 @@
   <app-position-dialog [(visible)]="positionDialog" [contractId]="c.id" [amendmentId]="positionAmendmentId()" (saved)="refresh()" />
   <app-amendment-dialog [(visible)]="amendmentDialog" [contractId]="c.id" [amendment]="editingAmendment()" (saved)="refresh($event)" />
 
-  <p-dialog [header]="prompt()?.title ?? ''" [visible]="!!prompt()" (visibleChange)="!$event && closePrompt()" [modal]="true" [style]="{ width: '32rem' }" [draggable]="false">
-    @if (prompt()?.kind === 'sign') {
+  <p-dialog [header]="prompt()?.title ?? ''" [visible]="!!prompt()" (visibleChange)="!$event && closePrompt()" [modal]="true" [focusOnShow]="false" [style]="{ width: '32rem' }" [draggable]="false">
+    @if (prompt()?.kind === 'withdraw') {
+      <div class="form-grid">
+        <div class="field">
+          <label for="withdraw-date">Data in cui il cliente ha comunicato il recesso</label>
+          <p-datepicker inputId="withdraw-date" [(ngModel)]="promptDate" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today" [minDate]="signedDate()" appendTo="body" />
+        </div>
+        <div class="field">
+          <label for="withdraw-notes">Note (canale, riferimento della comunicazione)</label>
+          <textarea pTextarea id="withdraw-notes" rows="3" [(ngModel)]="promptReason"></textarea>
+        </div>
+      </div>
+      <p class="muted">
+        Il contratto passa a <strong>Receduto</strong>, le rate non pagate vengono annullate. L'operazione non è reversibile.
+        Termine: {{ contract()?.withdrawalDeadline | date: 'dd/MM/yyyy' }}.
+      </p>
+    } @else if (prompt()?.kind === 'sign') {
       <div class="form-grid">
         <div class="field">
           <label for="sign-date">Data di firma</label>
@@ -228,11 +282,32 @@
     <ng-template #footer>
       <p-button label="Chiudi" severity="secondary" [text]="true" (onClick)="closePrompt()" />
       <p-button
-        [label]="prompt()?.kind === 'sign' ? 'Registra firma' : 'Conferma annullamento'"
+        [label]="prompt()?.kind === 'sign' ? 'Registra firma' : prompt()?.kind === 'withdraw' ? 'Conferma recesso' : 'Conferma annullamento'"
         [severity]="prompt()?.kind === 'sign' ? 'primary' : 'danger'"
         (onClick)="confirmPrompt()"
         [loading]="busy()"
       />
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog header="Link di firma" [visible]="!!signatureLink()" (visibleChange)="!$event && signatureLink.set(null)" [modal]="true" [style]="{ width: '40rem' }" [draggable]="false">
+    @if (signatureLink(); as l) {
+      <p>
+        Invia questo link al cliente (email, WhatsApp, SMS). Aprendolo potrà leggere
+        {{ l.request.kind === 'CONTRATTO' ? 'il contratto' : "l'integrazione" }} e firmarlo con il codice che riceverà al
+        <strong>{{ l.request.phoneMasked }}</strong>.
+      </p>
+      <div class="link-box">
+        <input pInputText [value]="l.link" readonly (focus)="$any($event.target).select()" aria-label="Link di firma" />
+        <p-button icon="pi pi-copy" label="Copia" (onClick)="copyLink()" />
+      </div>
+      <p class="muted mt-3">
+        Valido fino al {{ l.request.expiresAt | date: 'dd/MM/yyyy' }}. Il link è mostrato solo ora: se va perso, generane uno nuovo
+        dalla scheda «Firma e documenti» (il precedente smette di funzionare).
+      </p>
+    }
+    <ng-template #footer>
+      <p-button label="Chiudi" severity="secondary" [text]="true" (onClick)="signatureLink.set(null)" />
     </ng-template>
   </p-dialog>
 }
