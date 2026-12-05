@@ -1,0 +1,205 @@
+@if (notFound()) {
+  <div class="panel"><h3>Posizione non trovata</h3><a routerLink="/posizioni">Torna alle posizioni</a></div>
+} @else if (position(); as p) {
+  <app-page-header [title]="'Posizione ' + p.positionNumber" [subtitle]="p.lender.name + ' · ' + p.client.displayName">
+    <p-button label="Contratto" icon="pi pi-file-edit" severity="secondary" [text]="true" [routerLink]="['/contratti', p.contract.id]" />
+    @if (writable()) {
+      <p-button label="Modifica" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="editDialog.set(true)" />
+      @if (p.status === 'CHIUSA') {
+        <p-button label="Riapri" icon="pi pi-replay" (onClick)="open('reopen')" />
+      } @else {
+        <p-button label="Chiudi posizione" icon="pi pi-check-circle" (onClick)="open('close')" />
+      }
+    }
+  </app-page-header>
+
+  <div class="badges">
+    <p-tag [value]="L.status[p.status]" [severity]="$any(L.statusSev[p.status])" />
+    @if (p.closureOutcome) {
+      <p-tag [value]="'Esito: ' + L.outcome[p.closureOutcome]" severity="secondary" />
+    }
+    @if (p.assignedDepartment) {
+      <span class="muted">Reparto: {{ L.dept[p.assignedDepartment] }}</span>
+    }
+  </div>
+
+  @if (p.contract.status !== 'ATTIVO') {
+    <p-message severity="warn" class="mb-3">Il contratto {{ p.contract.number }} non è attivo: la posizione è in sola lettura.</p-message>
+  }
+
+  <div class="panel mb-3">
+    <dl class="kv">
+      <div><dt>Cliente</dt><dd><a [routerLink]="['/clienti', p.client.id]">{{ p.client.displayName }}</a></dd></div>
+      <div><dt>Creditore</dt><dd>{{ p.lender.name }}</dd></div>
+      <div><dt>Tipo</dt><dd>{{ L.product[p.productType] }}</dd></div>
+      <div><dt>Contratto</dt><dd><a [routerLink]="['/contratti', p.contract.id]">{{ p.contract.number }}</a></dd></div>
+      <div><dt>Importo iniziale</dt><dd>{{ p.initialAmount | eur }}</dd></div>
+      <div><dt>Debito residuo</dt><dd>{{ p.residualDebt | eur }}</dd></div>
+      <div><dt>Rata attuale</dt><dd>{{ p.currentInstallment | eur }}</dd></div>
+      <div><dt>Rate residue</dt><dd>{{ p.remainingInstallments | dash }}</dd></div>
+      <div><dt>Decadenza dal beneficio</dt><dd>{{ p.accelerationDate ? (p.accelerationDate | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+      @if (p.closedAt) {
+        <div><dt>Chiusa il</dt><dd>{{ p.closedAt | date: 'dd/MM/yyyy' }}</dd></div>
+        <div><dt>Importo finale</dt><dd>{{ p.finalAmount | eur }}</dd></div>
+      }
+    </dl>
+    @if (p.notes) {
+      <h4>Note</h4>
+      <p style="white-space: pre-wrap">{{ p.notes }}</p>
+    }
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <div class="section-head">
+        <h4>Garanti</h4>
+        @if (writable()) {
+          <p-button label="Aggiungi" icon="pi pi-plus" size="small" [text]="true" (onClick)="open('guarantor')" />
+        }
+      </div>
+      <p-table [value]="p.guarantors" size="small">
+        <ng-template #body let-g>
+          <tr>
+            <td><a [routerLink]="['/clienti', g.client.id]">{{ g.client.displayName }}</a><br /><small class="muted">{{ g.client.code }}</small></td>
+            <td>{{ L.guarantee[g.guaranteeType] }}</td>
+            <td style="width: 3rem">
+              @if (writable()) {
+                <p-button icon="pi pi-trash" severity="danger" [text]="true" size="small" ariaLabel="Rimuovi garante" (onClick)="removeGuarantor(g)" />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td class="muted">Nessun garante</td></tr></ng-template>
+      </p-table>
+    </div>
+
+    <div class="panel">
+      <div class="section-head">
+        <h4>Recupero crediti</h4>
+        @if (writable()) {
+          <div>
+            @if (currentAgency()) {
+              <p-button label="Termina" icon="pi pi-stop" size="small" severity="secondary" [text]="true" (onClick)="open('endAgency')" />
+            }
+            <p-button [label]="currentAgency() ? 'Cambia società' : 'Affida'" icon="pi pi-arrow-right-arrow-left" size="small" [text]="true" (onClick)="open('agency')" />
+          </div>
+        }
+      </div>
+      <p-table [value]="p.collectionAgencies" size="small">
+        <ng-template #body let-a>
+          <tr>
+            <td>{{ a.agency.name }}@if (!a.toDate) { <p-tag value="attuale" severity="info" class="ml-2" /> }</td>
+            <td>{{ a.fromDate | date: 'dd/MM/yyyy' }} → {{ a.toDate ? (a.toDate | date: 'dd/MM/yyyy') : 'oggi' }}</td>
+            <td class="muted">{{ a.externalReference | dash }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage><tr><td class="muted">Mai affidata a una società di recupero</td></tr></ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <div class="panel mt-3">
+    <h4>Storico stato</h4>
+    <p-table [value]="p.statusHistory" size="small">
+      <ng-template #header><tr><th>Data</th><th>Da</th><th>A</th><th>Note</th><th>Utente</th></tr></ng-template>
+      <ng-template #body let-h>
+        <tr>
+          <td>{{ h.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ h.fromStatus ? L.status[h.fromStatus] : '—' }}</td>
+          <td>{{ L.status[h.toStatus] }}</td>
+          <td>{{ h.notes | dash }}</td>
+          <td>{{ h.user?.name | dash }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <app-position-dialog [(visible)]="editDialog" [position]="p" [contractId]="p.contract.id" (saved)="position.set($event)" />
+
+  <p-dialog [header]="title()" [visible]="!!dialog()" (visibleChange)="!$event && dialog.set(null)" [modal]="true" [style]="{ width: '34rem' }" [draggable]="false">
+    <div class="form-grid">
+      @switch (dialog()) {
+        @case ('close') {
+          <div class="field">
+            <label for="pc-outcome">Esito</label>
+            <p-select inputId="pc-outcome" [options]="outcomeOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.outcome" appendTo="body" />
+          </div>
+          @if (needsAmount()) {
+            <div class="field">
+              <label for="pc-amount">Importo finale (pagato o accordato)</label>
+              <p-inputnumber inputId="pc-amount" [(ngModel)]="form.finalAmount" mode="currency" currency="EUR" locale="it-IT" [min]="0" />
+            </div>
+          }
+          <div class="field">
+            <label for="pc-notes">Note</label>
+            <textarea pTextarea id="pc-notes" rows="3" [(ngModel)]="form.notes"></textarea>
+          </div>
+        }
+        @case ('reopen') {
+          <div class="field">
+            <label for="pr-notes">Motivo</label>
+            <textarea pTextarea id="pr-notes" rows="3" [(ngModel)]="form.notes"></textarea>
+          </div>
+        }
+        @case ('guarantor') {
+          <div class="field">
+            <label for="pg-client">Garante (dall'anagrafica clienti)</label>
+            <p-autocomplete
+              inputId="pg-client"
+              [(ngModel)]="form.guarantor"
+              [suggestions]="clientSuggestions()"
+              (completeMethod)="searchClients($event)"
+              optionLabel="displayName"
+              [minQueryLength]="2"
+              [delay]="250"
+              [fluid]="true"
+              appendTo="body"
+              placeholder="Nome, CF, codice…"
+            >
+              <ng-template #item let-c><span>{{ c.displayName }}</span> <small class="muted">{{ c.code }} · {{ c.taxCode ?? c.vatNumber ?? '' }}</small></ng-template>
+            </p-autocomplete>
+            <small class="muted">Se il garante non è in anagrafica, crealo prima da Clienti.</small>
+          </div>
+          <div class="field">
+            <label for="pg-type">Tipo di garanzia</label>
+            <p-select inputId="pg-type" [options]="guaranteeOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.guaranteeType" appendTo="body" />
+          </div>
+          <div class="field">
+            <label for="pg-notes">Note</label>
+            <input pInputText id="pg-notes" [(ngModel)]="form.notes" />
+          </div>
+        }
+        @case ('agency') {
+          <div class="field">
+            <label for="pa-agency">Società di recupero</label>
+            <p-select inputId="pa-agency" [options]="agencies()" optionLabel="name" optionValue="id" [(ngModel)]="form.agencyId" [filter]="true" appendTo="body" emptyMessage="Nessuna finanziaria di tipo Recupero crediti" />
+          </div>
+          <div class="field">
+            <label for="pa-date">Affidata dal</label>
+            <p-datepicker inputId="pa-date" [(ngModel)]="form.date" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today" appendTo="body" />
+          </div>
+          <div class="field">
+            <label for="pa-ref">Riferimento pratica della società</label>
+            <input pInputText id="pa-ref" [(ngModel)]="form.externalReference" />
+          </div>
+          @if (currentAgency(); as cur) {
+            <p class="muted">L'affidamento a {{ cur.agency.name }} si chiude automaticamente.</p>
+          }
+        }
+        @case ('endAgency') {
+          <div class="field">
+            <label for="pe-date">Fine affidamento</label>
+            <p-datepicker inputId="pe-date" [(ngModel)]="form.date" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today" appendTo="body" />
+          </div>
+        }
+      }
+    </div>
+    @if (error()) {
+      <p-message severity="error" class="mt-2">{{ error() }}</p-message>
+    }
+    <ng-template #footer>
+      <p-button label="Annulla" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+      <p-button label="Conferma" (onClick)="submit()" [loading]="busy()" />
+    </ng-template>
+  </p-dialog>
+}

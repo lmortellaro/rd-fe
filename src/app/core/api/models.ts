@@ -14,7 +14,14 @@ export type Permission =
   | 'clients.archive'
   | 'lenders.read'
   | 'lenders.write'
-  | 'reports.view';
+  | 'reports.view'
+  // Fase 2
+  | 'catalog.manage'
+  | 'contracts.read'
+  | 'contracts.write'
+  | 'positions.read'
+  | 'positions.write'
+  | 'payments.read';
 
 export interface Page<T> {
   items: T[];
@@ -137,4 +144,225 @@ export interface AuditItem {
   createdAt: string;
   userId: string | null;
   username: string | null;
+}
+
+// ─── Fase 2: catalogo, contratti, piano rate, posizioni, cronologia ─────────
+// Importi: stringhe con 2 decimali ("1200.00"), come le restituisce il BE.
+
+export type Money = string;
+export type ContractPhase = 'BOZZA' | 'IN_FIRMA' | 'ONBOARDING' | 'LAVORAZIONE' | 'CHIUSA';
+export type ContractStatus = 'ATTIVO' | 'SOSPESO' | 'RECEDUTO' | 'ANNULLATO';
+export type PaymentStatus = 'NESSUNA_SCADENZA' | 'REGOLARE' | 'IN_RITARDO' | 'MAI_PAGATO' | 'INSOLVENTE';
+export type PlanMode = 'PER_SERVIZIO' | 'COSTANTE' | 'PERSONALIZZATO';
+export type PlanStatus = 'BOZZA' | 'ATTIVO' | 'SOSTITUITO' | 'ANNULLATO';
+export type PlanReason = 'ORIGINALE' | 'INTEGRAZIONE' | 'RIPIANIFICAZIONE';
+export type InstallmentStatus = 'DA_PAGARE' | 'PARZIALE' | 'PAGATA' | 'SCADUTA' | 'SOSTITUITA' | 'ANNULLATA';
+export type AmendmentStatus = 'BOZZA' | 'IN_FIRMA' | 'FIRMATA' | 'ANNULLATA';
+export type PositionStatus = 'APERTA' | 'IN_LAVORAZIONE' | 'DECADUTA' | 'AL_LEGALE' | 'IN_TRATTATIVA' | 'ACCORDO' | 'CHIUSA';
+export type ClosureOutcome = 'SALDATA' | 'STRALCIATA' | 'RISTRUTTURATA' | 'NON_RISOLTA' | 'ESCLUSA';
+export type ProductType = 'PRESTITO' | 'CESSIONE_QUINTO' | 'DELEGAZIONE' | 'MUTUO' | 'CARTA_REVOLVING' | 'FIDO' | 'LEASING' | 'ALTRO';
+export type GuaranteeType = 'FIDEIUSSIONE' | 'COOBBLIGATO' | 'GARANZIA_REALE' | 'ALTRO';
+
+export interface Ref {
+  id: string;
+  name: string;
+}
+
+export interface CatalogItem {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  defaultPrice: Money;
+  defaultInstallments: number;
+  active: boolean;
+}
+
+export interface ContractListItem {
+  id: string;
+  number: string;
+  client: { id: string; code: string; displayName: string };
+  consultant: Ref | null;
+  phase: ContractPhase;
+  status: ContractStatus;
+  paymentStatus: PaymentStatus;
+  planMode: PlanMode;
+  totalAmount: Money;
+  firstDueDate: string;
+  signedAt: string | null;
+  positionsCount: number;
+  openPositionsCount: number;
+  createdAt: string;
+}
+
+export interface ContractServiceItem {
+  id: string;
+  serviceId: string | null;
+  description: string;
+  price: Money;
+  installments: number;
+  startOffset: number;
+  amendmentId: string | null;
+}
+
+export interface AmendmentItem {
+  id: string;
+  seq: number;
+  reason: string;
+  status: AmendmentStatus;
+  firstDueDate: string | null;
+  planMode: PlanMode | null;
+  planDurationMonths: number | null;
+  planCustomAmounts: Money[] | null;
+  signedAt: string | null;
+  createdAt: string;
+  services: ContractServiceItem[];
+  positionsCount: number;
+}
+
+export interface ContractDetail extends ContractListItem {
+  planDurationMonths: number | null;
+  planCustomAmounts: Money[] | null;
+  notes: string | null;
+  assignedUser: Ref | null;
+  signatureMethod: 'MANUALE' | 'OTP' | null;
+  withdrawalDeadline: string | null;
+  withdrawnAt: string | null;
+  suspendedAt: string | null;
+  suspensionReason: 'MOROSITA' | 'RICHIESTA_CLIENTE' | 'ALTRO' | null;
+  daysPastDue: number;
+  cancelledAt: string | null;
+  closedAt: string | null;
+  updatedAt: string;
+  services: ContractServiceItem[];
+  amendments: AmendmentItem[];
+  statusHistory: {
+    id: string;
+    fromStatus: ContractStatus | null;
+    toStatus: ContractStatus;
+    reason: string | null;
+    notes: string | null;
+    automatic: boolean;
+    user: Ref | null;
+    createdAt: string;
+  }[];
+  can: { edit: boolean; sign: boolean; cancel: boolean; amend: boolean };
+}
+
+export interface PlanPreviewInstallment {
+  seq: number;
+  dueDate: string;
+  amount: Money;
+  allocations: { serviceKey: string; amount: Money }[];
+}
+
+export interface PlanPreview {
+  mode: PlanMode;
+  totalAmount: Money;
+  installments: PlanPreviewInstallment[];
+}
+
+export interface PlanInstallment {
+  id: string;
+  seq: number;
+  dueDate: string;
+  amount: Money;
+  paidAmount: Money;
+  status: InstallmentStatus;
+  allocations: { contractServiceId: string; description: string; amount: Money }[];
+}
+
+export interface PlanSummary {
+  id: string;
+  version: number;
+  status: PlanStatus;
+  mode: PlanMode;
+  durationMonths: number | null;
+  firstDueDate: string;
+  totalAmount: Money;
+  reason: PlanReason;
+  amendmentId: string | null;
+  notes: string | null;
+  installmentsCount: number;
+  createdAt: string;
+  activatedAt: string | null;
+}
+
+export interface PaymentPlan extends PlanSummary {
+  installments: PlanInstallment[];
+  services: { contractServiceId: string; description: string; amount: Money; paidAmount: Money }[];
+}
+
+export interface PositionListItem {
+  id: string;
+  positionNumber: string;
+  productType: ProductType;
+  status: PositionStatus;
+  lender: Ref;
+  collectionAgency: Ref | null;
+  client: { id: string; code: string; displayName: string };
+  contract: { id: string; number: string; phase: ContractPhase; status: ContractStatus };
+  amendmentId: string | null;
+  initialAmount: Money;
+  residualDebt: Money | null;
+  currentInstallment: Money | null;
+  remainingInstallments: number | null;
+  assignedDepartment: Department | null;
+  closureOutcome: ClosureOutcome | null;
+  finalAmount: Money | null;
+  createdAt: string;
+}
+
+export interface PositionDetail extends PositionListItem {
+  notes: string | null;
+  accelerationDate: string | null;
+  closedAt: string | null;
+  assignedUser: Ref | null;
+  originEditable: boolean;
+  allowedTransitions: PositionStatus[];
+  guarantors: {
+    id: string;
+    guaranteeType: GuaranteeType;
+    notes: string | null;
+    client: { id: string; code: string; displayName: string; kind: ClientKind };
+  }[];
+  collectionAgencies: {
+    id: string;
+    agency: Ref;
+    externalReference: string | null;
+    fromDate: string;
+    toDate: string | null;
+    notes: string | null;
+  }[];
+  statusHistory: {
+    id: string;
+    fromStatus: PositionStatus | null;
+    toStatus: PositionStatus;
+    notes: string | null;
+    user: Ref | null;
+    createdAt: string;
+  }[];
+}
+
+export interface GuaranteeItem {
+  id: string;
+  guaranteeType: GuaranteeType;
+  position: PositionListItem;
+}
+
+export interface TimelineItem {
+  id: string;
+  type: string;
+  title: string;
+  contractId: string | null;
+  positionId: string | null;
+  payload: Record<string, unknown> | null;
+  actor: Ref | null;
+  occurredAt: string;
+}
+
+export interface SearchResult {
+  clients: { id: string; code: string; displayName: string; kind: ClientKind; taxCode: string | null }[];
+  contracts: { id: string; number: string; clientName: string; phase: ContractPhase; status: ContractStatus }[];
+  positions: { id: string; positionNumber: string; lenderName: string; clientName: string; status: PositionStatus }[];
 }

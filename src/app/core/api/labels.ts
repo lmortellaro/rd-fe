@@ -1,4 +1,20 @@
-import type { Department, LenderKind, Permission } from './models';
+import type {
+  AmendmentStatus,
+  ClosureOutcome,
+  ContractPhase,
+  ContractStatus,
+  Department,
+  GuaranteeType,
+  InstallmentStatus,
+  LenderKind,
+  PaymentStatus,
+  Permission,
+  PlanMode,
+  PlanReason,
+  PlanStatus,
+  PositionStatus,
+  ProductType,
+} from './models';
 
 export const DEPARTMENT_LABELS: Record<Department, string> = {
   CONSULENZA: 'Consulenza',
@@ -23,6 +39,15 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   restore: 'Ripristino',
   'sign-in': 'Accesso',
   'reset-password': 'Reset password',
+  sign: 'Firma',
+  cancel: 'Annullamento',
+  status: 'Cambio stato',
+  'replace-services': 'Modifica servizi',
+  'add-guarantor': 'Aggiunta garante',
+  'remove-guarantor': 'Rimozione garante',
+  'assign-agency': 'Affidamento a recupero',
+  'end-agency': 'Fine affidamento',
+  'grant-defaults': 'Permessi di default',
 };
 
 export const AUDIT_ENTITY_LABELS: Record<string, string> = {
@@ -31,6 +56,136 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   user: 'Utente',
   role: 'Ruolo',
   auth: 'Autenticazione',
+  contract: 'Contratto',
+  contract_amendment: 'Integrazione',
+  position: 'Posizione',
+  service_catalog: 'Catalogo servizi',
+};
+
+export type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
+
+export const CONTRACT_PHASE_LABELS: Record<ContractPhase, string> = {
+  BOZZA: 'Bozza',
+  IN_FIRMA: 'In firma',
+  ONBOARDING: 'Onboarding',
+  LAVORAZIONE: 'Lavorazione',
+  CHIUSA: 'Chiusa',
+};
+export const CONTRACT_PHASE_SEVERITY: Record<ContractPhase, Severity> = {
+  BOZZA: 'secondary',
+  IN_FIRMA: 'warn',
+  ONBOARDING: 'info',
+  LAVORAZIONE: 'info',
+  CHIUSA: 'success',
+};
+
+export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
+  ATTIVO: 'Attivo',
+  SOSPESO: 'Sospeso',
+  RECEDUTO: 'Receduto',
+  ANNULLATO: 'Annullato',
+};
+export const CONTRACT_STATUS_SEVERITY: Record<ContractStatus, Severity> = {
+  ATTIVO: 'success',
+  SOSPESO: 'danger',
+  RECEDUTO: 'contrast',
+  ANNULLATO: 'secondary',
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  NESSUNA_SCADENZA: 'Nessuna scadenza',
+  REGOLARE: 'In regola',
+  IN_RITARDO: 'In ritardo',
+  MAI_PAGATO: 'Mai pagato',
+  INSOLVENTE: 'Non sta pagando',
+};
+export const PAYMENT_STATUS_SEVERITY: Record<PaymentStatus, Severity> = {
+  NESSUNA_SCADENZA: 'secondary',
+  REGOLARE: 'success',
+  IN_RITARDO: 'warn',
+  MAI_PAGATO: 'danger',
+  INSOLVENTE: 'danger',
+};
+
+export const PLAN_MODE_LABELS: Record<PlanMode, string> = {
+  PER_SERVIZIO: 'Per servizio (rate decrescenti)',
+  COSTANTE: 'Rata costante',
+  PERSONALIZZATO: 'Personalizzato',
+};
+export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
+  BOZZA: 'Bozza',
+  ATTIVO: 'Attivo',
+  SOSTITUITO: 'Sostituito',
+  ANNULLATO: 'Annullato',
+};
+export const PLAN_REASON_LABELS: Record<PlanReason, string> = {
+  ORIGINALE: 'Piano originale',
+  INTEGRAZIONE: 'Integrazione',
+  RIPIANIFICAZIONE: 'Ripianificazione',
+};
+export const INSTALLMENT_STATUS_LABELS: Record<InstallmentStatus, string> = {
+  DA_PAGARE: 'Da pagare',
+  PARZIALE: 'Parziale',
+  PAGATA: 'Pagata',
+  SCADUTA: 'Scaduta',
+  SOSTITUITA: 'Sostituita',
+  ANNULLATA: 'Annullata',
+};
+export const INSTALLMENT_STATUS_SEVERITY: Record<InstallmentStatus, Severity> = {
+  DA_PAGARE: 'secondary',
+  PARZIALE: 'warn',
+  PAGATA: 'success',
+  SCADUTA: 'danger',
+  SOSTITUITA: 'contrast',
+  ANNULLATA: 'contrast',
+};
+export const AMENDMENT_STATUS_LABELS: Record<AmendmentStatus, string> = {
+  BOZZA: 'Bozza',
+  IN_FIRMA: 'In firma',
+  FIRMATA: 'Firmata',
+  ANNULLATA: 'Annullata',
+};
+
+export const POSITION_STATUS_LABELS: Record<PositionStatus, string> = {
+  APERTA: 'Aperta',
+  IN_LAVORAZIONE: 'In lavorazione',
+  DECADUTA: 'Decaduta',
+  AL_LEGALE: 'Al legale',
+  IN_TRATTATIVA: 'In trattativa',
+  ACCORDO: 'Accordo',
+  CHIUSA: 'Chiusa',
+};
+export const POSITION_STATUS_SEVERITY: Record<PositionStatus, Severity> = {
+  APERTA: 'secondary',
+  IN_LAVORAZIONE: 'info',
+  DECADUTA: 'danger',
+  AL_LEGALE: 'warn',
+  IN_TRATTATIVA: 'warn',
+  ACCORDO: 'info',
+  CHIUSA: 'success',
+};
+export const CLOSURE_OUTCOME_LABELS: Record<ClosureOutcome, string> = {
+  SALDATA: 'Saldata',
+  STRALCIATA: 'Saldo e stralcio',
+  RISTRUTTURATA: 'Ristrutturata',
+  NON_RISOLTA: 'Non risolta',
+  ESCLUSA: 'Esclusa dalla pratica',
+};
+export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
+  PRESTITO: 'Prestito personale',
+  CESSIONE_QUINTO: 'Cessione del quinto',
+  DELEGAZIONE: 'Delegazione di pagamento',
+  MUTUO: 'Mutuo',
+  CARTA_REVOLVING: 'Carta revolving',
+  FIDO: 'Fido / scoperto',
+  LEASING: 'Leasing',
+  ALTRO: 'Altro',
+};
+export const GUARANTEE_TYPE_LABELS: Record<GuaranteeType, string> = {
+  FIDEIUSSIONE: 'Fideiussione',
+  COOBBLIGATO: 'Coobbligato',
+  GARANZIA_REALE: 'Garanzia reale',
+  ALTRO: 'Altro',
 };
 
 export const toOptions = <K extends string>(labels: Record<K, string>) =>

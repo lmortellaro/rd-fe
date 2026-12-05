@@ -24,6 +24,16 @@ export const routes: Routes = [
         loadChildren: () => import('./features/clients/clients.routes').then((m) => m.CLIENTS_ROUTES),
       },
       {
+        path: 'contratti',
+        canActivate: [permissionGuard('contracts.read')],
+        loadChildren: () => import('./features/contracts/contracts.routes').then((m) => m.CONTRACTS_ROUTES),
+      },
+      {
+        path: 'posizioni',
+        canActivate: [permissionGuard('positions.read')],
+        loadChildren: () => import('./features/positions/positions.routes').then((m) => m.POSITIONS_ROUTES),
+      },
+      {
         path: 'finanziarie',
         canActivate: [permissionGuard('lenders.read')],
         loadComponent: () => import('./features/lenders/lenders.page').then((m) => m.LendersPage),
@@ -40,6 +50,12 @@ export const routes: Routes = [
         canActivate: [permissionGuard('roles.manage')],
         loadComponent: () => import('./features/admin/roles.page').then((m) => m.RolesPage),
         title: 'Ruoli e permessi',
+      },
+      {
+        path: 'admin/catalogo',
+        canActivate: [permissionGuard('catalog.manage')],
+        loadComponent: () => import('./features/admin/catalog.page').then((m) => m.CatalogPage),
+        title: 'Catalogo servizi',
       },
       {
         path: 'admin/registro',

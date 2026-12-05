@@ -1,0 +1,136 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { toParams } from './http-params';
+import type {
+  CatalogItem,
+  ContractDetail,
+  ContractListItem,
+  ContractPhase,
+  ContractStatus,
+  Money,
+  Page,
+  PageQuery,
+  PaymentPlan,
+  PlanMode,
+  PlanPreview,
+  PlanSummary,
+} from './models';
+import type { PositionPayload } from './positions.api';
+
+export interface ContractsQuery extends PageQuery {
+  clientId?: string;
+  consultantId?: string;
+  phase?: ContractPhase;
+  status?: ContractStatus;
+}
+
+export interface ServiceLinePayload {
+  serviceId?: string | null;
+  description?: string | null;
+  price: Money;
+  installments: number;
+  startOffset?: number;
+}
+
+export interface PlanParamsPayload {
+  planMode: PlanMode;
+  planDurationMonths?: number | null;
+  planCustomAmounts?: Money[] | null;
+}
+
+export interface CreateContractPayload extends PlanParamsPayload {
+  clientId: string;
+  consultantId?: string | null;
+  firstDueDate: string;
+  notes?: string | null;
+  services: ServiceLinePayload[];
+  positions?: PositionPayload[];
+}
+
+export interface AmendmentPayload {
+  reason?: string;
+  firstDueDate?: string | null;
+  planMode?: PlanMode | null;
+  planDurationMonths?: number | null;
+  planCustomAmounts?: Money[] | null;
+  services?: ServiceLinePayload[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class ContractsApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/v1/contracts';
+
+  list(query: ContractsQuery) {
+    return this.http.get<Page<ContractListItem>>(this.base, { params: toParams(query) });
+  }
+  get(id: string) {
+    return this.http.get<ContractDetail>(`${this.base}/${id}`);
+  }
+  create(body: CreateContractPayload) {
+    return this.http.post<ContractDetail>(this.base, body);
+  }
+  update(id: string, body: Partial<PlanParamsPayload> & { consultantId?: string | null; firstDueDate?: string; notes?: string | null }) {
+    return this.http.patch<ContractDetail>(`${this.base}/${id}`, body);
+  }
+  /** Servizi della bozza e, facoltativi, i parametri del piano (un solo ricalcolo lato BE). */
+  replaceServices(id: string, body: { services: ServiceLinePayload[]; firstDueDate?: string } & Partial<PlanParamsPayload>) {
+    return this.http.put<ContractDetail>(`${this.base}/${id}/services`, body);
+  }
+  signManually(id: string, signedAt: string) {
+    return this.http.post<ContractDetail>(`${this.base}/${id}/sign-manually`, { signedAt });
+  }
+  cancel(id: string, reason: string) {
+    return this.http.post<ContractDetail>(`${this.base}/${id}/cancel`, { reason });
+  }
+
+  // Piano rate
+  previewPlan(body: PlanParamsPayload & { firstDueDate: string; services: (ServiceLinePayload & { key: string })[] }) {
+    return this.http.post<PlanPreview>('/api/v1/payment-plans/preview', body);
+  }
+  currentPlan(id: string) {
+    return this.http.get<PaymentPlan | null>(`${this.base}/${id}/plan`);
+  }
+  planVersions(id: string) {
+    return this.http.get<PlanSummary[]>(`${this.base}/${id}/plans`);
+  }
+  plan(planId: string) {
+    return this.http.get<PaymentPlan>(`/api/v1/payment-plans/${planId}`);
+  }
+
+  // Integrazioni
+  createAmendment(contractId: string, body: AmendmentPayload & { reason: string }) {
+    return this.http.post<ContractDetail>(`${this.base}/${contractId}/amendments`, body);
+  }
+  updateAmendment(id: string, body: AmendmentPayload) {
+    return this.http.patch<ContractDetail>(`/api/v1/amendments/${id}`, body);
+  }
+  replaceAmendmentServices(id: string, services: ServiceLinePayload[]) {
+    return this.http.put<ContractDetail>(`/api/v1/amendments/${id}/services`, { services });
+  }
+  amendmentPlanPreview(id: string) {
+    return this.http.get<PlanPreview | null>(`/api/v1/amendments/${id}/plan-preview`);
+  }
+  signAmendment(id: string, signedAt: string) {
+    return this.http.post<ContractDetail>(`/api/v1/amendments/${id}/sign-manually`, { signedAt });
+  }
+  cancelAmendment(id: string, reason: string) {
+    return this.http.post<ContractDetail>(`/api/v1/amendments/${id}/cancel`, { reason });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class CatalogApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/v1/service-catalog';
+
+  list(includeInactive = false) {
+    return this.http.get<CatalogItem[]>(this.base, { params: toParams({ includeInactive }) });
+  }
+  create(body: Omit<CatalogItem, 'id'>) {
+    return this.http.post<CatalogItem>(this.base, body);
+  }
+  update(id: string, body: Partial<Omit<CatalogItem, 'id' | 'code'>>) {
+    return this.http.patch<CatalogItem>(`${this.base}/${id}`, body);
+  }
+}

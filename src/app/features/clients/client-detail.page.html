@@ -31,6 +31,14 @@
   <p-tabs value="anagrafica">
     <p-tablist>
       <p-tab value="anagrafica"><i class="pi pi-id-card"></i> Anagrafica</p-tab>
+      @if (auth.can('contracts.read')) {
+        <p-tab value="contratti"><i class="pi pi-file-edit"></i> Contratti ({{ contracts().length }})</p-tab>
+      }
+      @if (auth.can('positions.read')) {
+        <p-tab value="posizioni"><i class="pi pi-briefcase"></i> Posizioni ({{ positions().length }})</p-tab>
+        <p-tab value="garanzie"><i class="pi pi-link"></i> Garanzie ({{ guarantees().length }})</p-tab>
+      }
+      <p-tab value="cronologia"><i class="pi pi-list"></i> Cronologia</p-tab>
       @for (t of upcomingTabs; track t.value) {
         <p-tab [value]="t.value" [disabled]="true"><i [class]="t.icon"></i> {{ t.label }}</p-tab>
       }
@@ -79,6 +87,87 @@
         @if (c.notes) {
           <h4>Note</h4>
           <p style="white-space: pre-wrap">{{ c.notes }}</p>
+        }
+      </p-tabpanel>
+      @if (auth.can('contracts.read')) {
+        <p-tabpanel value="contratti">
+          @if (auth.can('contracts.write') && !c.archivedAt) {
+            <p-button label="Nuovo contratto" icon="pi pi-plus" [text]="true" routerLink="/contratti/nuovo" [queryParams]="{ clientId: c.id }" />
+          }
+          <p-table [value]="contracts()" [rowHover]="true" size="small">
+            <ng-template #header>
+              <tr><th>Numero</th><th>Fase</th><th>Stato</th><th class="num">Totale</th><th>Posizioni</th><th>Firmato</th></tr>
+            </ng-template>
+            <ng-template #body let-k>
+              <tr class="clickable" (click)="go('/contratti', k.id)">
+                <td class="mono">{{ k.number }}</td>
+                <td><p-tag [value]="L.phase[k.phase]" [severity]="$any(L.phaseSev[k.phase])" /></td>
+                <td><p-tag [value]="L.status[k.status]" [severity]="$any(L.statusSev[k.status])" /></td>
+                <td class="num">{{ k.totalAmount | eur }}</td>
+                <td>{{ k.positionsCount }}</td>
+                <td>{{ k.signedAt ? (k.signedAt | date: 'dd/MM/yyyy') : '—' }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="6" class="muted">Nessun contratto</td></tr></ng-template>
+          </p-table>
+        </p-tabpanel>
+      }
+      @if (auth.can('positions.read')) {
+        <p-tabpanel value="posizioni">
+          <p-table [value]="positions()" [rowHover]="true" size="small">
+            <ng-template #header>
+              <tr><th>Numero</th><th>Creditore</th><th class="num">Residuo</th><th>Recupero</th><th>Contratto</th><th>Stato</th></tr>
+            </ng-template>
+            <ng-template #body let-p>
+              <tr class="clickable" (click)="go('/posizioni', p.id)">
+                <td class="mono">{{ p.positionNumber }}</td>
+                <td>{{ p.lender.name }}</td>
+                <td class="num">{{ p.residualDebt | eur }}</td>
+                <td>{{ p.collectionAgency?.name | dash }}</td>
+                <td class="mono">{{ p.contract.number }}</td>
+                <td><p-tag [value]="L.pos[p.status]" [severity]="$any(L.posSev[p.status])" /></td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="6" class="muted">Nessuna posizione</td></tr></ng-template>
+          </p-table>
+        </p-tabpanel>
+        <p-tabpanel value="garanzie">
+          <p class="muted">Posizioni di altri clienti per cui {{ c.displayName }} è garante.</p>
+          <p-table [value]="guarantees()" [rowHover]="true" size="small">
+            <ng-template #header>
+              <tr><th>Debitore</th><th>Posizione</th><th>Creditore</th><th>Garanzia</th><th class="num">Residuo</th><th>Stato</th></tr>
+            </ng-template>
+            <ng-template #body let-g>
+              <tr class="clickable" (click)="go('/posizioni', g.position.id)">
+                <td>{{ g.position.client.displayName }}</td>
+                <td class="mono">{{ g.position.positionNumber }}</td>
+                <td>{{ g.position.lender.name }}</td>
+                <td>{{ L.guarantee[g.guaranteeType] }}</td>
+                <td class="num">{{ g.position.residualDebt | eur }}</td>
+                <td><p-tag [value]="L.pos[g.position.status]" [severity]="$any(L.posSev[g.position.status])" /></td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage><tr><td colspan="6" class="muted">Nessuna garanzia prestata</td></tr></ng-template>
+          </p-table>
+        </p-tabpanel>
+      }
+      <p-tabpanel value="cronologia">
+        @for (t of timeline(); track t.id) {
+          <div class="tl-row">
+            <small class="muted">{{ t.occurredAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+            <div>
+              @if (t.positionId) {
+                <a [routerLink]="['/posizioni', t.positionId]">{{ t.title }}</a>
+              } @else if (t.contractId) {
+                <a [routerLink]="['/contratti', t.contractId]">{{ t.title }}</a>
+              } @else {
+                {{ t.title }}
+              }
+              <span class="muted"> · {{ t.actor?.name ?? 'sistema' }}</span>
+            </div>
+          </div>
+        } @empty {
+          <p class="muted">Nessun evento</p>
         }
       </p-tabpanel>
       @if (auth.can('audit.read')) {

@@ -1,0 +1,238 @@
+@if (notFound()) {
+  <div class="panel"><h3>Contratto non trovato</h3><a routerLink="/contratti">Torna ai contratti</a></div>
+} @else if (contract(); as c) {
+  <app-page-header [title]="'Contratto ' + c.number" [subtitle]="c.client.displayName + ' · ' + c.client.code">
+    <p-button label="Cliente" icon="pi pi-user" severity="secondary" [text]="true" [routerLink]="['/clienti', c.client.id]" />
+    @if (auth.can('contracts.write')) {
+      @if (c.can.cancel) {
+        <p-button label="Annulla contratto" icon="pi pi-ban" severity="danger" [outlined]="true" (onClick)="openPrompt('cancel')" />
+      }
+      @if (c.can.edit) {
+        <p-button label="Modifica servizi e piano" icon="pi pi-pencil" severity="secondary" [outlined]="true" [routerLink]="['/contratti', c.id, 'modifica']" />
+      }
+      @if (c.can.sign) {
+        <p-button label="Registra firma" icon="pi pi-pen-to-square" (onClick)="openPrompt('sign')" />
+      }
+      @if (c.can.amend) {
+        <p-button label="Nuova integrazione" icon="pi pi-plus" (onClick)="newAmendment()" />
+      }
+    }
+  </app-page-header>
+
+  <div class="badges">
+    <p-tag [value]="'Fase: ' + L.phase[c.phase]" [severity]="$any(L.phaseSev[c.phase])" />
+    <p-tag [value]="L.status[c.status]" [severity]="$any(L.statusSev[c.status])" />
+    @if (c.signedAt) {
+      <p-tag [value]="'Pagamenti: ' + L.pay[c.paymentStatus]" [severity]="$any(L.paySev[c.paymentStatus])" />
+    }
+    @if (c.withdrawalDeadline && c.status === 'ATTIVO') {
+      <span class="muted">Recesso possibile fino al {{ c.withdrawalDeadline | date: 'dd/MM/yyyy' }}</span>
+    }
+  </div>
+
+  @if (c.status !== 'ATTIVO') {
+    <p-message severity="error" class="mb-3">
+      Contratto {{ L.status[c.status].toLowerCase() }}{{ c.cancelledAt ? ' il ' + (c.cancelledAt | date: 'dd/MM/yyyy') : '' }}: nessuna lavorazione è possibile.
+    </p-message>
+  } @else if (c.phase === 'BOZZA' && c.positionsCount === 0) {
+    <p-message severity="warn" class="mb-3">Aggiungi almeno una posizione prima di registrare la firma.</p-message>
+  }
+
+  <p-tabs value="riepilogo">
+    <p-tablist>
+      <p-tab value="riepilogo"><i class="pi pi-file"></i> Riepilogo</p-tab>
+      @if (auth.can('payments.read')) {
+        <p-tab value="piano"><i class="pi pi-calendar"></i> Piano rate</p-tab>
+      }
+      <p-tab value="posizioni"><i class="pi pi-briefcase"></i> Posizioni ({{ c.positionsCount }})</p-tab>
+      <p-tab value="integrazioni"><i class="pi pi-clone"></i> Integrazioni ({{ c.amendments.length }})</p-tab>
+      <p-tab value="stato"><i class="pi pi-history"></i> Stato</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="riepilogo">
+        <dl class="kv">
+          <div><dt>Cliente</dt><dd><a [routerLink]="['/clienti', c.client.id]">{{ c.client.displayName }}</a></dd></div>
+          <div><dt>Consulente</dt><dd>{{ c.consultant?.name | dash }}</dd></div>
+          <div><dt>Totale contratto</dt><dd>{{ c.totalAmount | eur }}</dd></div>
+          <div><dt>Piano rate</dt><dd>{{ L.mode[c.planMode] }}{{ c.planDurationMonths ? ' · ' + c.planDurationMonths + ' rate' : '' }}</dd></div>
+          <div><dt>Prima scadenza</dt><dd>{{ c.firstDueDate | date: 'dd/MM/yyyy' }}</dd></div>
+          <div><dt>Firmato il</dt><dd>{{ c.signedAt ? (c.signedAt | date: 'dd/MM/yyyy') + (c.signatureMethod === 'MANUALE' ? ' (su carta)' : ' (OTP)') : '—' }}</dd></div>
+          <div><dt>Creato il</dt><dd>{{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+        </dl>
+        <h4>Servizi</h4>
+        <p-table [value]="c.services" size="small">
+          <ng-template #header>
+            <tr><th>Servizio</th><th class="num">Importo</th><th>Mensilità</th><th>Dal mese</th></tr>
+          </ng-template>
+          <ng-template #body let-s>
+            <tr><td>{{ s.description }}</td><td class="num">{{ s.price | eur }}</td><td>{{ s.installments }}</td><td>{{ s.startOffset + 1 }}</td></tr>
+          </ng-template>
+        </p-table>
+        @if (c.notes) {
+          <h4>Note</h4>
+          <p style="white-space: pre-wrap">{{ c.notes }}</p>
+        }
+      </p-tabpanel>
+
+      @if (auth.can('payments.read')) {
+        <p-tabpanel value="piano">
+          @if (versions().length > 1) {
+            <div class="versions">
+              @for (v of versions(); track v.id) {
+                <p-button
+                  [label]="'v' + v.version + ' · ' + L.planReason[v.reason] + ' · ' + L.planStatus[v.status]"
+                  size="small"
+                  [outlined]="plan()?.id !== v.id"
+                  (onClick)="showVersion(v)"
+                />
+              }
+            </div>
+          }
+          @if (plan(); as p) {
+            <p class="muted">
+              Versione {{ p.version }} · {{ L.mode[p.mode] }} · {{ L.planStatus[p.status] }}
+              @if (p.status === 'BOZZA') { — si attiva alla firma del contratto }
+            </p>
+            <app-plan-table [rows]="planRows()" [showStatus]="p.status !== 'BOZZA'" />
+            <h4>Per servizio</h4>
+            <p-table [value]="p.services" size="small">
+              <ng-template #header><tr><th>Servizio</th><th class="num">Nel piano</th><th class="num">Pagato</th></tr></ng-template>
+              <ng-template #body let-s><tr><td>{{ s.description }}</td><td class="num">{{ s.amount | eur }}</td><td class="num">{{ s.paidAmount | eur }}</td></tr></ng-template>
+            </p-table>
+          } @else {
+            <p class="muted">Nessun piano rate.</p>
+          }
+        </p-tabpanel>
+      }
+
+      <p-tabpanel value="posizioni">
+        @if (auth.can('contracts.write') && c.can.edit) {
+          <p-button label="Aggiungi posizione" icon="pi pi-plus" [text]="true" (onClick)="addPosition(null)" />
+        }
+        <p-table [value]="positions()" [rowHover]="true" size="small">
+          <ng-template #header>
+            <tr><th>Numero</th><th>Creditore</th><th>Tipo</th><th class="num">Iniziale</th><th class="num">Residuo</th><th>Recupero</th><th>Stato</th></tr>
+          </ng-template>
+          <ng-template #body let-p>
+            <tr class="clickable" (click)="openPosition(p)">
+              <td class="mono">{{ p.positionNumber }}</td>
+              <td>{{ p.lender.name }}</td>
+              <td>{{ L.product[p.productType] }}</td>
+              <td class="num">{{ p.initialAmount | eur }}</td>
+              <td class="num">{{ p.residualDebt | eur }}</td>
+              <td>{{ p.collectionAgency?.name | dash }}</td>
+              <td>
+                <p-tag [value]="L.pos[p.status]" [severity]="$any(L.posSev[p.status])" />
+                @if (p.amendmentId && amendmentSeq().get(p.amendmentId); as a) {
+                  @if (a.status !== 'FIRMATA') {
+                    <small class="muted"> · integrazione n. {{ a.seq }} ({{ L.amendment[a.status].toLowerCase() }})</small>
+                  }
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="7" class="muted">Nessuna posizione</td></tr></ng-template>
+        </p-table>
+      </p-tabpanel>
+
+      <p-tabpanel value="integrazioni">
+        @for (a of c.amendments; track a.id) {
+          <div class="amendment">
+            <header>
+              <div>
+                <strong>Integrazione n. {{ a.seq }}</strong>
+                <p-tag class="ml-2" [value]="L.amendment[a.status]" [severity]="a.status === 'FIRMATA' ? 'success' : a.status === 'ANNULLATA' ? 'secondary' : 'warn'" />
+                <div class="muted">{{ a.reason }}</div>
+              </div>
+              @if ((a.status === 'BOZZA' || a.status === 'IN_FIRMA') && auth.can('contracts.write') && c.status === 'ATTIVO') {
+                <div class="flex gap-2 wrap">
+                  <p-button label="Modifica" icon="pi pi-pencil" size="small" [text]="true" (onClick)="editAmendment(a)" />
+                  <p-button label="Aggiungi posizione" icon="pi pi-plus" size="small" [text]="true" (onClick)="addPosition(a.id)" />
+                  <p-button label="Anteprima piano" icon="pi pi-eye" size="small" [text]="true" (onClick)="previewAmendment(a)" />
+                  <p-button label="Annulla" icon="pi pi-ban" size="small" severity="danger" [text]="true" (onClick)="openPrompt('cancel', a)" />
+                  <p-button label="Registra firma" icon="pi pi-pen-to-square" size="small" (onClick)="openPrompt('sign', a)" />
+                </div>
+              }
+            </header>
+            <ul>
+              @for (s of a.services; track s.id) {
+                <li>{{ s.description }}: {{ s.price | eur }} in {{ s.installments }} mesi</li>
+              }
+              <li class="muted">{{ a.positionsCount }} posizioni aggiunte</li>
+              @if (a.signedAt) {
+                <li class="muted">Firmata il {{ a.signedAt | date: 'dd/MM/yyyy' }}</li>
+              }
+            </ul>
+            @if (amendmentPreview()?.amendmentId === a.id) {
+              <div class="mt-3">
+                @if (amendmentPreview()!.preview) {
+                  <p class="muted">Piano che entrerà in vigore alla firma (residuo non pagato + servizi aggiunti):</p>
+                  <app-plan-table [rows]="previewRows()" scrollHeight="300px" />
+                } @else {
+                  <p class="muted">L'integrazione non aggiunge servizi: il piano rate non cambia.</p>
+                }
+              </div>
+            }
+          </div>
+        } @empty {
+          <p class="muted">
+            Nessuna integrazione. Dopo la firma, servizi e posizioni nuovi si aggiungono con un'integrazione, senza creare un nuovo contratto.
+          </p>
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="stato">
+        <p-table [value]="c.statusHistory" size="small">
+          <ng-template #header><tr><th>Data</th><th>Da</th><th>A</th><th>Motivo</th><th>Utente</th></tr></ng-template>
+          <ng-template #body let-h>
+            <tr>
+              <td>{{ h.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ h.fromStatus ? L.status[h.fromStatus] : '—' }}</td>
+              <td>{{ L.status[h.toStatus] }}</td>
+              <td>{{ h.reason | dash }}</td>
+              <td>{{ h.automatic ? 'Automatico' : (h.user?.name | dash) }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+
+  <app-position-dialog [(visible)]="positionDialog" [contractId]="c.id" [amendmentId]="positionAmendmentId()" (saved)="refresh()" />
+  <app-amendment-dialog [(visible)]="amendmentDialog" [contractId]="c.id" [amendment]="editingAmendment()" (saved)="refresh($event)" />
+
+  <p-dialog [header]="prompt()?.title ?? ''" [visible]="!!prompt()" (visibleChange)="!$event && closePrompt()" [modal]="true" [style]="{ width: '32rem' }" [draggable]="false">
+    @if (prompt()?.kind === 'sign') {
+      <div class="form-grid">
+        <div class="field">
+          <label for="sign-date">Data di firma</label>
+          <p-datepicker inputId="sign-date" [(ngModel)]="promptDate" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today" appendTo="body" />
+        </div>
+      </div>
+      @if (!prompt()?.amendment) {
+        <p class="muted">Il piano rate si attiva e il cliente può recedere entro 14 giorni da questa data.</p>
+      } @else {
+        <p class="muted">Se l'integrazione aggiunge servizi, il piano rate diventa una nuova versione.</p>
+      }
+    } @else {
+      <div class="form-grid">
+        <div class="field">
+          <label for="cancel-reason">Motivo</label>
+          <textarea pTextarea id="cancel-reason" rows="3" [(ngModel)]="promptReason"></textarea>
+        </div>
+      </div>
+    }
+    @if (promptError()) {
+      <p-message severity="error" class="mt-2">{{ promptError() }}</p-message>
+    }
+    <ng-template #footer>
+      <p-button label="Chiudi" severity="secondary" [text]="true" (onClick)="closePrompt()" />
+      <p-button
+        [label]="prompt()?.kind === 'sign' ? 'Registra firma' : 'Conferma annullamento'"
+        [severity]="prompt()?.kind === 'sign' ? 'primary' : 'danger'"
+        (onClick)="confirmPrompt()"
+        [loading]="busy()"
+      />
+    </ng-template>
+  </p-dialog>
+}

@@ -1,0 +1,123 @@
+<app-page-header
+  [title]="editing() ? 'Modifica contratto ' + (contract()?.number ?? '') : 'Nuovo contratto'"
+  [subtitle]="selectedClient()?.displayName ?? contract()?.client?.displayName ?? 'Servizi, piano rate e posizioni del cliente'"
+>
+  <p-button label="Annulla" severity="secondary" [text]="true" [routerLink]="cancelLink()" />
+</app-page-header>
+
+<div class="steps">
+  @for (s of steps(); track s.id; let i = $index) {
+    <button type="button" class="step" [class.active]="i === stepIndex()" [class.done]="i < stepIndex()" (click)="go(i)">
+      <span class="n">{{ i < stepIndex() ? '✓' : i + 1 }}</span>{{ s.label }}
+    </button>
+  }
+</div>
+
+<div class="panel">
+  @switch (step()) {
+    @case ('cliente') {
+      <div class="form-grid">
+        <div class="field span-6">
+          <label for="client">Cliente</label>
+          <p-autocomplete
+            inputId="client"
+            [(ngModel)]="client"
+            (ngModelChange)="selectedClient.set($event && $event.id ? $event : null)"
+            [suggestions]="clientSuggestions()"
+            (completeMethod)="searchClients($event)"
+            optionLabel="displayName"
+            [minQueryLength]="2"
+            [delay]="250"
+            placeholder="Nome, codice fiscale, P.IVA…"
+            [fluid]="true"
+            appendTo="body"
+          >
+            <ng-template #item let-c>
+              <div class="flex flex-col"><span class="font-medium">{{ c.displayName }}</span><small class="muted">{{ c.code }} · {{ c.taxCode ?? c.vatNumber ?? '—' }}</small></div>
+            </ng-template>
+          </p-autocomplete>
+        </div>
+        <div class="field span-6">
+          <label for="consultant">Consulente</label>
+          <p-select inputId="consultant" [options]="consultants()" [(ngModel)]="consultantId" optionValue="id" [optionLabel]="'lastName'" [filter]="true" [showClear]="true" appendTo="body">
+            <ng-template #item let-u>{{ u.lastName }} {{ u.firstName }}</ng-template>
+            <ng-template #selectedItem let-u>{{ u.lastName }} {{ u.firstName }}</ng-template>
+          </p-select>
+        </div>
+        <div class="field">
+          <label for="notes">Note</label>
+          <textarea pTextarea id="notes" rows="3" [(ngModel)]="notes"></textarea>
+        </div>
+      </div>
+    }
+    @case ('servizi') {
+      <h3 class="mt-0">Servizi del contratto</h3>
+      <p class="muted">Per ogni servizio: importo e numero di mensilità in cui il cliente lo paga.</p>
+      <app-services-editor [catalog]="catalog()" [(rows)]="services" />
+    }
+    @case ('piano') {
+      <h3 class="mt-0">Piano rate</h3>
+      <app-plan-editor [services]="services()" [(params)]="plan" (previewChange)="preview.set($event)" />
+    }
+    @case ('posizioni') {
+      <h3 class="mt-0">Posizioni debitorie</h3>
+      <p class="muted">I debiti del cliente che il contratto gestisce. Servono almeno una posizione per firmare.</p>
+      <app-positions-editor [lenders]="lenders()" [(rows)]="positions" />
+    }
+    @case ('riepilogo') {
+      <div class="summary-grid">
+        <div class="panel">
+          <h4>Cliente</h4>
+          <div class="font-medium">{{ selectedClient()?.displayName ?? contract()?.client?.displayName }}</div>
+          <small class="muted">{{ selectedClient()?.code ?? contract()?.client?.code }}</small>
+        </div>
+        <div class="panel">
+          <h4>Servizi · {{ servicesTotal() | eur }}</h4>
+          <ul>
+            @for (s of services(); track s.key) {
+              <li>{{ s.description || 'Servizio' }}: {{ s.price | eur }} in {{ s.installments }} mesi</li>
+            }
+          </ul>
+        </div>
+        <div class="panel">
+          <h4>Piano rate</h4>
+          <div>{{ planModeLabels[plan().planMode] }}</div>
+          @if (preview(); as p) {
+            <small class="muted">
+              {{ p.installments.length }} rate dal {{ p.installments[0].dueDate | date: 'dd/MM/yyyy' }}: prima {{ p.installments[0].amount | eur }}, ultima {{ p.installments[p.installments.length - 1].amount | eur }}
+            </small>
+          }
+        </div>
+        @if (!editing()) {
+          <div class="panel">
+            <h4>Posizioni · {{ positions().length }}</h4>
+            <ul>
+              @for (p of positions(); track p.key) {
+                <li>{{ lenderName(p.lenderId) }} · {{ p.positionNumber }} · {{ p.initialAmount | eur }}</li>
+              } @empty {
+                <li class="muted">Nessuna (da aggiungere prima della firma)</li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+      @if (error()) {
+        <p-message severity="error" class="mt-3">{{ error() }}</p-message>
+      }
+    }
+  }
+
+  <div class="nav">
+    <p-button label="Indietro" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="prev()" [disabled]="stepIndex() === 0" />
+    <div class="flex items-center gap-3">
+      @if (blocker(); as b) {
+        <small class="muted">{{ b }}</small>
+      }
+      @if (step() === 'riepilogo') {
+        <p-button [label]="editing() ? 'Salva modifiche' : 'Crea contratto'" icon="pi pi-check" (onClick)="save()" [loading]="saving()" />
+      } @else {
+        <p-button label="Avanti" icon="pi pi-arrow-right" iconPos="right" (onClick)="next()" [disabled]="!!blocker()" />
+      }
+    </div>
+  </div>
+</div>

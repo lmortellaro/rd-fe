@@ -20,8 +20,8 @@ export const NAV: NavSection[] = [
     items: [
       { label: 'Scrivania', icon: 'pi pi-home', link: '/' },
       { label: 'Clienti', icon: 'pi pi-users', link: '/clienti', permission: 'clients.read' },
-      { label: 'Contratti', icon: 'pi pi-file-edit', link: '/contratti', comingSoon: true },
-      { label: 'Posizioni', icon: 'pi pi-briefcase', link: '/posizioni', comingSoon: true },
+      { label: 'Contratti', icon: 'pi pi-file-edit', link: '/contratti', permission: 'contracts.read' },
+      { label: 'Posizioni', icon: 'pi pi-briefcase', link: '/posizioni', permission: 'positions.read' },
       { label: 'Agenda', icon: 'pi pi-calendar', link: '/agenda', comingSoon: true },
       { label: 'Posta PEC', icon: 'pi pi-envelope', link: '/pec', comingSoon: true },
     ],
@@ -39,6 +39,7 @@ export const NAV: NavSection[] = [
     items: [
       { label: 'Utenti', icon: 'pi pi-user-edit', link: '/admin/utenti', permission: 'users.manage' },
       { label: 'Ruoli e permessi', icon: 'pi pi-shield', link: '/admin/ruoli', permission: 'roles.manage' },
+      { label: 'Catalogo servizi', icon: 'pi pi-list', link: '/admin/catalogo', permission: 'catalog.manage' },
       { label: 'Registro attività', icon: 'pi pi-history', link: '/admin/registro', permission: 'audit.read' },
     ],
   },

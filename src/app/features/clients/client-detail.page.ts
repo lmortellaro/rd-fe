@@ -3,28 +3,44 @@ import { Component, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
+import { TableModule } from 'primeng/table';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
 import { AdminApi } from '../../core/api/admin.api';
 import { ClientsApi } from '../../core/api/clients.api';
-import type { AuditItem, ClientDetail } from '../../core/api/models';
-import { AUDIT_ACTION_LABELS } from '../../core/api/labels';
+import { ContractsApi } from '../../core/api/contracts.api';
+import type { AuditItem, ClientDetail, ContractListItem, GuaranteeItem, PositionListItem, TimelineItem } from '../../core/api/models';
+import {
+  AUDIT_ACTION_LABELS,
+  CONTRACT_PHASE_LABELS,
+  CONTRACT_PHASE_SEVERITY,
+  CONTRACT_STATUS_LABELS,
+  CONTRACT_STATUS_SEVERITY,
+  GUARANTEE_TYPE_LABELS,
+  POSITION_STATUS_LABELS,
+  POSITION_STATUS_SEVERITY,
+} from '../../core/api/labels';
+import { PositionsApi, TimelineApi } from '../../core/api/positions.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { DashPipe } from '../../shared/empty-dash.pipe';
+import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
 
 /**
- * Scheda cliente. Le tab Contratti/Posizioni/Garanzie/Documenti/PEC/Situazione si attivano
- * nelle fasi successive: la struttura resta stabile per chi la usa ogni giorno.
+ * Scheda cliente. Le tab Documenti/PEC/Lavorazioni si attivano nelle fasi successive:
+ * la struttura resta stabile per chi la usa ogni giorno.
  */
 @Component({
   selector: 'app-client-detail',
-  imports: [DatePipe, RouterLink, Button, Tag, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe],
+  imports: [DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
     .placeholder { padding: 2rem; text-align: center; }
+    .num { text-align: right; }
+    .tl-row { display: flex; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--p-surface-100); }
+    .tl-row small { min-width: 9rem; }
     .audit-row { display: flex; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--p-surface-100); }
     .audit-row small { min-width: 9rem; }
     pre { margin: 0.25rem 0 0; font-size: 0.8rem; white-space: pre-wrap; color: var(--p-text-muted-color); }
@@ -36,6 +52,9 @@ export class ClientDetailPage {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ClientsApi);
   private readonly adminApi = inject(AdminApi);
+  private readonly contractsApi = inject(ContractsApi);
+  private readonly positionsApi = inject(PositionsApi);
+  private readonly timelineApi = inject(TimelineApi);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmationService);
   private readonly messages = inject(MessageService);
@@ -44,11 +63,21 @@ export class ClientDetailPage {
   protected readonly notFound = signal(false);
   protected readonly history = signal<AuditItem[]>([]);
   protected readonly actionLabels = AUDIT_ACTION_LABELS;
+  protected readonly contracts = signal<ContractListItem[]>([]);
+  protected readonly positions = signal<PositionListItem[]>([]);
+  protected readonly guarantees = signal<GuaranteeItem[]>([]);
+  protected readonly timeline = signal<TimelineItem[]>([]);
+  protected readonly L = {
+    phase: CONTRACT_PHASE_LABELS as Record<string, string>,
+    phaseSev: CONTRACT_PHASE_SEVERITY as Record<string, string>,
+    status: CONTRACT_STATUS_LABELS as Record<string, string>,
+    statusSev: CONTRACT_STATUS_SEVERITY as Record<string, string>,
+    pos: POSITION_STATUS_LABELS as Record<string, string>,
+    posSev: POSITION_STATUS_SEVERITY as Record<string, string>,
+    guarantee: GUARANTEE_TYPE_LABELS as Record<string, string>,
+  };
 
   protected readonly upcomingTabs = [
-    { value: 'contratti', label: 'Contratti', icon: 'pi pi-file-edit', phase: 2 },
-    { value: 'posizioni', label: 'Posizioni', icon: 'pi pi-briefcase', phase: 2 },
-    { value: 'garanzie', label: 'Garanzie', icon: 'pi pi-link', phase: 2 },
     { value: 'documenti', label: 'Documenti', icon: 'pi pi-folder', phase: 4 },
     { value: 'pec', label: 'PEC', icon: 'pi pi-envelope', phase: 5 },
     { value: 'lavorazioni', label: 'Lavorazioni', icon: 'pi pi-stopwatch', phase: 7 },
@@ -64,6 +93,14 @@ export class ClientDetailPage {
       next: (c) => this.client.set(c),
       error: () => this.notFound.set(true),
     });
+    this.timelineApi.forClient(id, { pageSize: 100 }).subscribe((p) => this.timeline.set(p.items));
+    if (this.auth.can('contracts.read')) {
+      this.contractsApi.list({ clientId: id, pageSize: 100 }).subscribe((p) => this.contracts.set(p.items));
+    }
+    if (this.auth.can('positions.read')) {
+      this.positionsApi.list({ clientId: id, pageSize: 100 }).subscribe((p) => this.positions.set(p.items));
+      this.positionsApi.guaranteesOf(id).subscribe((g) => this.guarantees.set(g));
+    }
     if (this.auth.can('audit.read')) {
       this.adminApi
         .audit({ entity: 'client', entityId: id, pageSize: 50 })
@@ -92,6 +129,10 @@ export class ClientDetailPage {
         });
       },
     });
+  }
+
+  protected go(path: string, id: string) {
+    void this.router.navigate([path, id]);
   }
 
   protected json(v: unknown) {
