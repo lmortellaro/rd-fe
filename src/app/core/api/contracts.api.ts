@@ -84,7 +84,7 @@ export class ContractsApi {
     return this.http.post<ContractDetail>(`${this.base}/${id}/cancel`, { reason });
   }
   /** Recesso comunicato dal cliente entro il termine (14 giorni dalla firma). */
-  withdraw(id: string, body: { notifiedOn: string; notes?: string | null }) {
+  withdraw(id: string, body: { notifiedOn: string; notes?: string | null; documentId?: string }) {
     return this.http.post<ContractDetail>(`${this.base}/${id}/withdraw`, body);
   }
 

@@ -69,7 +69,8 @@
       }
       <p-tab value="posizioni"><i class="pi pi-briefcase"></i> Posizioni ({{ c.positionsCount }})</p-tab>
       <p-tab value="integrazioni"><i class="pi pi-clone"></i> Integrazioni ({{ c.amendments.length }})</p-tab>
-      <p-tab value="firma"><i class="pi pi-verified"></i> Firma e documenti</p-tab>
+      <p-tab value="firma"><i class="pi pi-verified"></i> Firma</p-tab>
+      <p-tab value="documenti"><i class="pi pi-folder-open"></i> Documenti</p-tab>
       <p-tab value="stato"><i class="pi pi-history"></i> Stato</p-tab>
     </p-tablist>
     <p-tabpanels>
@@ -220,6 +221,12 @@
         }
       </p-tabpanel>
 
+      <p-tabpanel value="documenti">
+        @if (tab() === 'documenti') {
+          <app-documents-panel [contract]="c" (changed)="refresh()" />
+        }
+      </p-tabpanel>
+
       <p-tabpanel value="stato">
         <p-table [value]="c.statusHistory" size="small">
           <ng-template #header><tr><th>Data</th><th>Da</th><th>A</th><th>Motivo</th><th>Utente</th></tr></ng-template>
@@ -251,6 +258,11 @@
           <label for="withdraw-notes">Note (canale, riferimento della comunicazione)</label>
           <textarea pTextarea id="withdraw-notes" rows="3" [(ngModel)]="promptReason"></textarea>
         </div>
+        <div class="field">
+          <label for="withdraw-file">Comunicazione del cliente (facoltativa: PDF o immagine)</label>
+          <input id="withdraw-file" type="file" [accept]="uploadAccept" (change)="withdrawFile = $any($event.target).files?.[0] ?? null" />
+          <small class="muted">Viene archiviata tra i documenti del contratto come "Comunicazione di recesso".</small>
+        </div>
       </div>
       <p class="muted">
         Il contratto passa a <strong>Receduto</strong>, le rate non pagate vengono annullate. L'operazione non è reversibile.
@@ -264,7 +276,7 @@
         </div>
       </div>
       @if (!prompt()?.amendment) {
-        <p class="muted">Il piano rate si attiva e il cliente può recedere entro 14 giorni da questa data.</p>
+        <p class="muted">Il piano rate si attiva, partono le richieste dei documenti del kit e il cliente può recedere entro il termine previsto dalle impostazioni.</p>
       } @else {
         <p class="muted">Se l'integrazione aggiunge servizi, il piano rate diventa una nuova versione.</p>
       }

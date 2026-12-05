@@ -236,3 +236,24 @@ export const MAIL_ACCOUNT_PURPOSE_LABELS: Record<'DEFAULT' | 'LEGALE' | 'AMMINIS
   LEGALE: 'Reparto legale',
   AMMINISTRAZIONE: 'Amministrazione',
 };
+
+export const DOCUMENT_STATUS_LABELS: Record<'RICEVUTO' | 'VALIDATO' | 'RIFIUTATO', string> = {
+  RICEVUTO: 'Da verificare',
+  VALIDATO: 'Validato',
+  RIFIUTATO: 'Rifiutato',
+};
+export const DOCUMENT_STATUS_SEVERITY: Record<'RICEVUTO' | 'VALIDATO' | 'RIFIUTATO', 'warn' | 'success' | 'danger'> = {
+  RICEVUTO: 'warn',
+  VALIDATO: 'success',
+  RIFIUTATO: 'danger',
+};
+export const DOCUMENT_REQUEST_STATUS_LABELS: Record<'RICHIESTO' | 'RICEVUTO' | 'VALIDATO', string> = {
+  RICHIESTO: 'Da ricevere',
+  RICEVUTO: 'Da verificare',
+  VALIDATO: 'Validato',
+};
+export const DOCUMENT_REQUEST_STATUS_SEVERITY: Record<'RICHIESTO' | 'RICEVUTO' | 'VALIDATO', 'secondary' | 'warn' | 'success'> = {
+  RICHIESTO: 'secondary',
+  RICEVUTO: 'warn',
+  VALIDATO: 'success',
+};

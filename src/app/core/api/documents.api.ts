@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { toParams } from './http-params';
 import type {
   DocumentItem,
+  DocumentKit,
+  DocumentRequestsSummary,
+  DocumentType,
   DocumentTemplateKind,
   Placeholder,
   PublicSignatureInfo,
@@ -88,6 +91,67 @@ export class DocumentsApi {
   }
   content(id: string) {
     return this.http.get(`/api/v1/documents/${id}/content`, { responseType: 'blob' });
+  }
+  /** Link a tempo dallo storage S3 (null con il disco locale). */
+  downloadUrl(id: string) {
+    return this.http.get<{ url: string | null; expiresAt: string | null }>(`/api/v1/documents/${id}/download-url`);
+  }
+  upload(contractId: string, file: File, fields: { typeId?: string; positionId?: string } = {}) {
+    const body = new FormData();
+    if (fields.typeId) body.append('typeId', fields.typeId);
+    if (fields.positionId) body.append('positionId', fields.positionId);
+    body.append('file', file, file.name);
+    return this.http.post<DocumentItem>(`/api/v1/contracts/${contractId}/documents`, body);
+  }
+  review(id: string, outcome: 'VALIDATO' | 'RIFIUTATO', reason?: string) {
+    return this.http.post<DocumentItem>(`/api/v1/documents/${id}/review`, outcome === 'RIFIUTATO' ? { outcome, reason } : { outcome });
+  }
+  requests(contractId: string) {
+    return this.http.get<DocumentRequestsSummary>(`/api/v1/contracts/${contractId}/document-requests`);
+  }
+  addRequest(contractId: string, typeId: string, required = true) {
+    return this.http.post<DocumentRequestsSummary>(`/api/v1/contracts/${contractId}/document-requests`, { typeId, required });
+  }
+  applyKit(contractId: string, kitId: string) {
+    return this.http.post<DocumentRequestsSummary>(`/api/v1/contracts/${contractId}/document-kit`, { kitId });
+  }
+  removeRequest(id: string) {
+    return this.http.delete<DocumentRequestsSummary>(`/api/v1/document-requests/${id}`);
+  }
+}
+
+export type DocumentTypePayload = Partial<Omit<DocumentType, 'id'>>;
+export interface DocumentKitPayload {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  isDefault?: boolean;
+  active?: boolean;
+  items?: { typeId: string; required: boolean }[];
+}
+
+/** Catalogo dei tipi di documento e dei kit. */
+@Injectable({ providedIn: 'root' })
+export class DocumentTypesApi {
+  private readonly http = inject(HttpClient);
+
+  types(includeInactive = false) {
+    return this.http.get<DocumentType[]>('/api/v1/document-types', { params: toParams({ includeInactive }) });
+  }
+  createType(body: DocumentTypePayload) {
+    return this.http.post<DocumentType>('/api/v1/document-types', body);
+  }
+  updateType(id: string, body: DocumentTypePayload) {
+    return this.http.patch<DocumentType>(`/api/v1/document-types/${id}`, body);
+  }
+  kits(includeInactive = false) {
+    return this.http.get<DocumentKit[]>('/api/v1/document-kits', { params: toParams({ includeInactive }) });
+  }
+  createKit(body: DocumentKitPayload) {
+    return this.http.post<DocumentKit>('/api/v1/document-kits', body);
+  }
+  updateKit(id: string, body: DocumentKitPayload) {
+    return this.http.patch<DocumentKit>(`/api/v1/document-kits/${id}`, body);
   }
 }
 

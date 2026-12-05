@@ -9,6 +9,7 @@
     <p-tablist>
       <p-tab value="caselle"><i class="pi pi-envelope"></i> Caselle email e PEC</p-tab>
       <p-tab value="contratti"><i class="pi pi-file-edit"></i> Contratti</p-tab>
+      <p-tab value="documenti"><i class="pi pi-folder-open"></i> Documenti</p-tab>
       <p-tab value="pagamenti"><i class="pi pi-wallet"></i> Pagamenti</p-tab>
       <p-tab value="pec"><i class="pi pi-clock"></i> Tempi di risposta</p-tab>
       <p-tab value="azienda"><i class="pi pi-building"></i> Dati societari</p-tab>
@@ -73,6 +74,12 @@
             </tr>
           </ng-template>
         </p-table>
+      </p-tabpanel>
+
+      <p-tabpanel value="documenti">
+        @if (current() === 'documenti') {
+          <app-document-catalog />
+        }
       </p-tabpanel>
 
       @if (loaded()) {

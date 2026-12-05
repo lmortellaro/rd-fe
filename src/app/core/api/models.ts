@@ -28,7 +28,8 @@ export type Permission =
   // Anagrafiche: posizioni per creditore / società di recupero
   | 'positions.export'
   // Fase 4
-  | 'settings.manage';
+  | 'settings.manage'
+  | 'documents.write';
 
 export interface Page<T> {
   items: T[];
@@ -418,6 +419,12 @@ export interface DocumentItem {
   sha256: string;
   source: DocumentSource;
   createdAt: string;
+  // Fase 4
+  type?: { id: string; code: string; name: string } | null;
+  status?: DocumentStatus;
+  positionId?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
 }
 
 export type SignatureStatus = 'ATTIVA' | 'FIRMATA' | 'ANNULLATA' | 'SCADUTA' | 'BLOCCATA';
@@ -533,4 +540,45 @@ export interface MailAccountTestResult {
   error: string | null;
   checkedAt: string;
   sent: boolean;
+}
+
+// ── Fase 4: documentale ──
+
+export type DocumentStatus = 'RICEVUTO' | 'VALIDATO' | 'RIFIUTATO';
+export type DocumentRequestStatus = 'RICHIESTO' | 'RICEVUTO' | 'VALIDATO';
+
+export interface DocumentType {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  requiresSignature: boolean;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface DocumentKit {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  isDefault: boolean;
+  active: boolean;
+  items: { typeId: string; code: string; name: string; required: boolean }[];
+}
+
+export interface DocumentRequestItem {
+  id: string;
+  type: { id: string; code: string; name: string };
+  status: DocumentRequestStatus;
+  required: boolean;
+  requestedAt: string;
+  document: { id: string; filename: string; status: DocumentStatus; createdAt: string } | null;
+}
+
+export interface DocumentRequestsSummary {
+  items: DocumentRequestItem[];
+  complete: boolean;
+  requiredTotal: number;
+  requiredValidated: number;
 }

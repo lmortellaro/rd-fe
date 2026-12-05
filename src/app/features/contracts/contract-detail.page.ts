@@ -12,9 +12,10 @@ import { TableModule } from 'primeng/table';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
-import type { Observable } from 'rxjs';
+import { switchMap, type Observable } from 'rxjs';
 import { ContractsApi } from '../../core/api/contracts.api';
-import { openBlob, SignaturesApi } from '../../core/api/documents.api';
+import { DocumentsApi, DocumentTypesApi, openBlob, SignaturesApi } from '../../core/api/documents.api';
+import { DocumentsPanel, UPLOAD_ACCEPT } from './documents-panel';
 import {
   AMENDMENT_STATUS_LABELS,
   CONTRACT_PHASE_LABELS,
@@ -64,6 +65,7 @@ interface Prompt {
   imports: [
     DatePipe, FormsModule, RouterLink, Button, DatePicker, Dialog, Message, TableModule, Tabs, TabList, Tab, TabPanels,
     TabPanel, Tag, Textarea, InputText, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
+    DocumentsPanel,
   ],
   templateUrl: './contract-detail.page.html',
   styles: `
@@ -154,6 +156,10 @@ export class ContractDetailPage {
   protected readonly signatureLink = signal<SignatureLink | null>(null);
   protected readonly signaturesVersion = signal(0);
   protected readonly tab = signal('riepilogo');
+  private readonly documents = inject(DocumentsApi);
+  private readonly documentTypes = inject(DocumentTypesApi);
+  protected readonly uploadAccept = UPLOAD_ACCEPT;
+  protected withdrawFile: File | null = null;
 
   /** Giorni che restano per il recesso (0 = ultimo giorno), null se non applicabile. */
   protected readonly withdrawalDaysLeft = computed(() => {
@@ -226,6 +232,7 @@ export class ContractDetailPage {
     this.promptDate = new Date();
     this.promptReason = '';
     this.promptError.set(null);
+    this.withdrawFile = null;
     const titles: Record<PromptKind, string> = {
       sign: `Registra la firma su carta per ${what}`,
       cancel: `Annulla ${what}`,
@@ -246,7 +253,15 @@ export class ContractDetailPage {
     } else if (p.kind === 'withdraw') {
       const date = toIsoDate(this.promptDate);
       if (!date) return;
-      req = this.api.withdraw(c.id, { notifiedOn: date, notes: this.promptReason.trim() || null });
+      const body = { notifiedOn: date, notes: this.promptReason.trim() || null };
+      const file = this.withdrawFile;
+      // Prima si archivia la comunicazione del cliente, poi si registra il recesso che la cita.
+      req = file
+        ? this.documentTypes.types().pipe(
+            switchMap((types) => this.documents.upload(c.id, file, { typeId: types.find((t) => t.code === 'RECESSO')?.id })),
+            switchMap((doc) => this.api.withdraw(c.id, { ...body, documentId: doc.id })),
+          )
+        : this.api.withdraw(c.id, body);
     } else {
       if (!this.promptReason.trim()) return;
       req = p.amendment ? this.api.cancelAmendment(p.amendment.id, this.promptReason.trim()) : this.api.cancel(c.id, this.promptReason.trim());
