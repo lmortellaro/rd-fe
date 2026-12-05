@@ -42,3 +42,7 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Licenza PrimeUI (mai nel repository)
+.primeui-license
+/src/app/core/primeui-license.generated.ts

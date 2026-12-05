@@ -3,9 +3,13 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "license:primeui": "node scripts/write-primeui-license.mjs",
+    "prestart": "npm run license:primeui",
     "start": "ng serve",
+    "prebuild": "npm run license:primeui",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development",
+    "watch": "npm run license:primeui && ng build --watch --configuration development",
+    "pretest": "npm run license:primeui",
     "test": "ng test"
   },
   "private": true,

@@ -3,7 +3,10 @@
  * per piccole organizzazioni, Commercial a pagamento). Verificata offline, senza telemetria.
  * Senza chiave valida PrimeNG mostra un avviso in basso a destra.
  *
- * In Docker viene sostituita in fase di build dall'argomento PRIMEUI_LICENSE (vedi Dockerfile):
- * non committare chiavi reali.
+ * La chiave NON è nel repository: `scripts/write-primeui-license.mjs` (eseguito prima di
+ * start/build/test) genera `primeui-license.generated.ts` dalla variabile d'ambiente
+ * PRIMEUI_LICENSE o dal file locale `.primeui-license` (entrambi fuori da git).
  */
-export const PRIMEUI_LICENSE = '__PRIMEUI_LICENSE__';
+import { PRIMEUI_LICENSE_KEY } from './primeui-license.generated';
+
+export const PRIMEUI_LICENSE: string | undefined = PRIMEUI_LICENSE_KEY || undefined;

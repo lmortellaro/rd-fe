@@ -37,7 +37,7 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       theme: { preset: RdPreset, options: { darkModeSelector: '.app-dark' } },
       translation: PRIMENG_IT,
-      ...(PRIMEUI_LICENSE.startsWith('__') ? {} : { license: PRIMEUI_LICENSE }),
+      ...(PRIMEUI_LICENSE ? { license: PRIMEUI_LICENSE } : {}),
     }),
     MessageService,
     ConfirmationService,
