@@ -29,7 +29,8 @@ export type Permission =
   | 'positions.export'
   // Fase 4
   | 'settings.manage'
-  | 'documents.write';
+  | 'documents.write'
+  | 'emails.send';
 
 export interface Page<T> {
   items: T[];
@@ -451,6 +452,28 @@ export interface SignatureRequestItem {
 export interface SignatureLink {
   request: SignatureRequestItem;
   link: string;
+  /** Email con il link al cliente; null se il modello EMAIL_LINK_FIRMA è disattivato. */
+  email?: { to: string | null; status: EmailStatus; error: string | null } | null;
+}
+
+export type EmailStatus = 'IN_CODA' | 'INVIATA' | 'ERRORE';
+
+export interface EmailItem {
+  id: string;
+  templateCode: string | null;
+  to: string | null;
+  from: string | null;
+  subject: string;
+  status: EmailStatus;
+  attempts: number;
+  lastError: string | null;
+  hasPrivateLink: boolean;
+  sentAt: string | null;
+  createdAt: string;
+}
+
+export interface EmailDetail extends EmailItem {
+  html: string;
 }
 
 export interface PublicSignatureInfo {

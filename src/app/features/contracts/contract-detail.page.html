@@ -57,7 +57,7 @@
   } @else if (c.phase === 'IN_FIRMA') {
     <p-message severity="info" class="mb-3" icon="pi pi-send">
       In attesa della firma del cliente con OTP. Link, rinnovi e annullamento nella scheda
-      <a href="javascript:void(0)" (click)="tab.set('firma')">Firma e documenti</a>.
+      <a href="javascript:void(0)" (click)="tab.set('firma')">Firma</a>.
     </p-message>
   }
 
@@ -71,6 +71,7 @@
       <p-tab value="integrazioni"><i class="pi pi-clone"></i> Integrazioni ({{ c.amendments.length }})</p-tab>
       <p-tab value="firma"><i class="pi pi-verified"></i> Firma</p-tab>
       <p-tab value="documenti"><i class="pi pi-folder-open"></i> Documenti</p-tab>
+      <p-tab value="email"><i class="pi pi-envelope"></i> Email</p-tab>
       <p-tab value="stato"><i class="pi pi-history"></i> Stato</p-tab>
     </p-tablist>
     <p-tabpanels>
@@ -227,6 +228,12 @@
         }
       </p-tabpanel>
 
+      <p-tabpanel value="email">
+        @if (tab() === 'email') {
+          <app-emails-panel [contractId]="c.id" [reload]="signaturesVersion()" />
+        }
+      </p-tabpanel>
+
       <p-tabpanel value="stato">
         <p-table [value]="c.statusHistory" size="small">
           <ng-template #header><tr><th>Data</th><th>Da</th><th>A</th><th>Motivo</th><th>Utente</th></tr></ng-template>
@@ -304,8 +311,13 @@
 
   <p-dialog header="Link di firma" [visible]="!!signatureLink()" (visibleChange)="!$event && signatureLink.set(null)" [modal]="true" [style]="{ width: '40rem' }" [draggable]="false">
     @if (signatureLink(); as l) {
+      @if (l.email?.status === 'IN_CODA') {
+        <p-message severity="success" icon="pi pi-envelope" class="mb-3">Il link parte anche via email a <strong>{{ l.email?.to }}</strong>.</p-message>
+      } @else if (l.email?.status === 'ERRORE') {
+        <p-message severity="warn" class="mb-3">Email non inviata: {{ l.email?.error }}. Invia il link al cliente in un altro modo.</p-message>
+      }
       <p>
-        Invia questo link al cliente (email, WhatsApp, SMS). Aprendolo potrà leggere
+        {{ l.email?.status === 'IN_CODA' ? 'Puoi anche inviarlo' : 'Invia questo link al cliente' }} per WhatsApp o SMS. Aprendolo potrà leggere
         {{ l.request.kind === 'CONTRATTO' ? 'il contratto' : "l'integrazione" }} e firmarlo con il codice che riceverà al
         <strong>{{ l.request.phoneMasked }}</strong>.
       </p>
@@ -315,7 +327,7 @@
       </div>
       <p class="muted mt-3">
         Valido fino al {{ l.request.expiresAt | date: 'dd/MM/yyyy' }}. Il link è mostrato solo ora: se va perso, generane uno nuovo
-        dalla scheda «Firma e documenti» (il precedente smette di funzionare).
+        dalla scheda «Firma» (il precedente smette di funzionare).
       </p>
     }
     <ng-template #footer>

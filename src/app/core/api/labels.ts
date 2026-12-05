@@ -257,3 +257,15 @@ export const DOCUMENT_REQUEST_STATUS_SEVERITY: Record<'RICHIESTO' | 'RICEVUTO' |
   RICEVUTO: 'warn',
   VALIDATO: 'success',
 };
+
+export const EMAIL_STATUS_LABELS: Record<'IN_CODA' | 'INVIATA' | 'ERRORE', string> = {
+  IN_CODA: 'In invio',
+  INVIATA: 'Inviata',
+  ERRORE: 'Non inviata',
+};
+
+export const EMAIL_STATUS_SEVERITY: Record<'IN_CODA' | 'INVIATA' | 'ERRORE', 'info' | 'success' | 'danger'> = {
+  IN_CODA: 'info',
+  INVIATA: 'success',
+  ERRORE: 'danger',
+};
