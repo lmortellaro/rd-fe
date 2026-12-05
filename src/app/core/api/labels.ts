@@ -1,5 +1,6 @@
 import type {
   AmendmentStatus,
+  SuspensionReason,
   ClosureOutcome,
   ContractPhase,
   ContractStatus,
@@ -282,4 +283,10 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = {
   PAGAMENTO: 'Incasso',
   RIMBORSO: 'Rimborso',
+};
+
+export const SUSPENSION_REASON_LABELS: Record<SuspensionReason, string> = {
+  MOROSITA: 'Mancati pagamenti',
+  RICHIESTA_CLIENTE: 'Richiesta del cliente',
+  ALTRO: 'Altro motivo',
 };

@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { toParams } from './http-params';
 import type {
   ContractPaymentSummary,
+  DunningNoticeItem,
+  JobRunItem,
   Money,
   PageQuery,
   PaymentItem,
@@ -66,5 +68,17 @@ export class PaymentsApi {
 
   reverse(id: string, reason: string) {
     return this.http.post<PaymentItem>(`/api/v1/payments/${id}/reverse`, { reason });
+  }
+
+  dunningNotices(contractId: string) {
+    return this.http.get<DunningNoticeItem[]>(`/api/v1/contracts/${contractId}/dunning-notices`);
+  }
+
+  jobRuns() {
+    return this.http.get<JobRunItem[]>('/api/v1/jobs/payments-daily/runs');
+  }
+
+  runDailyJob() {
+    return this.http.post<JobRunItem>('/api/v1/jobs/payments-daily/run', {});
   }
 }

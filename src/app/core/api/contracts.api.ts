@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { switchMap } from 'rxjs';
 import { toParams } from './http-params';
 import type {
+  SuspensionReason,
   CatalogItem,
   ContractDetail,
   ContractListItem,
@@ -88,6 +90,14 @@ export class ContractsApi {
     return this.http.post<ContractDetail>(`${this.base}/${id}/start-processing`, {});
   }
   /** Recesso comunicato dal cliente entro il termine (14 giorni dalla firma). */
+  suspend(id: string, body: { reason: SuspensionReason; notes?: string | null }) {
+    return this.http.post<void>(`${this.base}/${id}/suspend`, body).pipe(switchMap(() => this.get(id)));
+  }
+
+  resume(id: string, notes: string | null) {
+    return this.http.post<void>(`${this.base}/${id}/resume`, { notes }).pipe(switchMap(() => this.get(id)));
+  }
+
   withdraw(id: string, body: { notifiedOn: string; notes?: string | null; documentId?: string }) {
     return this.http.post<ContractDetail>(`${this.base}/${id}/withdraw`, body);
   }

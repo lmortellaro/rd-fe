@@ -22,7 +22,8 @@ import {
   PAYMENT_STATUS_SEVERITY,
   toOptions,
 } from '../../core/api/labels';
-import type { ScheduleItem, SchedulePage } from '../../core/api/models';
+import type { JobRunItem, ScheduleItem, SchedulePage } from '../../core/api/models';
+import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { PaymentsApi, type ScheduleQuery, type ScheduleView } from '../../core/api/payments.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { toIsoDate } from '../../shared/dates';
@@ -39,6 +40,28 @@ import { RecordPaymentDialog } from './record-payment-dialog';
   ],
   template: `
     <app-page-header title="Scadenziario" subtitle="Rate in scadenza, scadute e pagate di tutti i contratti" />
+
+    <div class="job" [class.error]="lastRun()?.status === 'ERRORE'">
+      <i class="pi pi-clock"></i>
+      @if (lastRun(); as r) {
+        <span>
+          Controllo giornaliero: ultimo {{ r.trigger === 'MANUALE' ? 'manuale' : 'automatico' }} il <strong>{{ r.startedAt | date: 'dd/MM/yyyy HH:mm' }}</strong>
+          @if (r.triggeredBy) {
+            da {{ r.triggeredBy.name }}
+          }
+          @if (r.status === 'ERRORE') {
+            — <span class="late">non completato: {{ r.error }}</span>
+          } @else if (r.summary; as s) {
+            — {{ s.contracts }} contratti, {{ s.reminders }} solleciti, {{ s.suspended }} sospesi, {{ s.resumed }} ripresi{{ s.errors ? ', ' + s.errors + ' errori' : '' }}
+          }
+        </span>
+      } @else {
+        <span class="muted">Il controllo giornaliero (stati pagamenti, solleciti, sospensioni) non è ancora stato eseguito.</span>
+      }
+      @if (canRun) {
+        <p-button label="Esegui ora" icon="pi pi-play" size="small" [text]="true" [loading]="running()" (onClick)="runJob()" />
+      }
+    </div>
 
     <div class="panel">
       <div class="filters">
@@ -123,6 +146,9 @@ import { RecordPaymentDialog } from './record-payment-dialog';
     }
   `,
   styles: `
+    .job { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 1rem; margin-bottom: 1rem; border-radius: 10px; background: var(--p-surface-100); font-size: 0.9rem; }
+    .job.error { background: var(--p-red-50); }
+    .job p-button { margin-left: auto; }
     .filters { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
     .search { flex: 1; min-width: 220px; }
     .totals { display: flex; gap: 2rem; margin-top: 1rem; flex-wrap: wrap; }
@@ -139,7 +165,11 @@ import { RecordPaymentDialog } from './record-payment-dialog';
 export class ScheduleListPage {
   private readonly api = inject(PaymentsApi);
   private readonly messages = inject(MessageService);
-  protected readonly canWrite = inject(AuthService).can('payments.write');
+  private readonly auth = inject(AuthService);
+  protected readonly canWrite = this.auth.can('payments.write');
+  protected readonly canRun = this.auth.can('jobs.run');
+  protected readonly lastRun = signal<JobRunItem | null>(null);
+  protected readonly running = signal(false);
 
   protected readonly L = {
     inst: INSTALLMENT_STATUS_LABELS as Record<string, string>,
@@ -165,6 +195,28 @@ export class ScheduleListPage {
 
   constructor() {
     this.search$.pipe(debounceTime(300)).subscribe((q) => this.patch({ q: q.trim() || undefined }));
+    this.api.jobRuns().subscribe((runs) => this.lastRun.set(runs[0] ?? null));
+  }
+
+  protected runJob() {
+    this.running.set(true);
+    this.api.runDailyJob().subscribe({
+      next: (r) => {
+        this.running.set(false);
+        this.lastRun.set(r);
+        const s = r.summary;
+        this.messages.add({
+          severity: r.status === 'ERRORE' ? 'error' : 'success',
+          summary: r.status === 'ERRORE' ? 'Controllo non completato' : 'Controllo eseguito',
+          detail: s ? `${s.reminders} solleciti, ${s.suspended} sospesi, ${s.resumed} ripresi` : (r.error ?? ''),
+        });
+        this.load();
+      },
+      error: (e) => {
+        this.running.set(false);
+        this.messages.add({ severity: 'warn', summary: apiErrorMessage(e) });
+      },
+    });
   }
 
   protected iso(d: Date | null) {

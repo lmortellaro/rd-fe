@@ -9,8 +9,8 @@ import { TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import { Tooltip } from 'primeng/tooltip';
-import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_SEVERITY } from '../../core/api/labels';
-import type { ContractPaymentSummary, PaymentItem } from '../../core/api/models';
+import { EMAIL_STATUS_LABELS, EMAIL_STATUS_SEVERITY, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_SEVERITY } from '../../core/api/labels';
+import type { ContractPaymentSummary, DunningNoticeItem, PaymentItem } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
@@ -117,6 +117,49 @@ import { RecordPaymentDialog } from './record-payment-dialog';
       </ng-template>
     </p-table>
 
+    <div class="head mt-4">
+      <h4>Solleciti</h4>
+      <span class="muted small">Inviati dal lavoro giornaliero secondo il calendario delle impostazioni</span>
+    </div>
+    <p-table [value]="notices()" size="small">
+      <ng-template #header>
+        <tr>
+          <th>Data</th>
+          <th>Sollecito</th>
+          <th>Rata più vecchia</th>
+          <th class="num">Ritardo</th>
+          <th class="num">Scaduto</th>
+          <th>Canale</th>
+          <th>Email</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-n>
+        <tr>
+          <td class="nowrap">{{ n.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td><p-tag [value]="'Livello ' + n.level" [severity]="n.level >= 3 ? 'danger' : n.level === 2 ? 'warn' : 'info'" /></td>
+          <td>Rata {{ n.installment.seq }} del {{ n.installment.dueDate | date: 'dd/MM/yyyy' }}</td>
+          <td class="num">{{ n.daysPastDue }} gg</td>
+          <td class="num">{{ n.overdueAmount | eur }}</td>
+          <td>
+            {{ n.channel === 'PEC' ? 'PEC' : 'Email' }}
+            @if (n.channel !== n.sentVia) {
+              <i class="pi pi-info-circle muted ml-1" pTooltip="La PEC non è ancora attiva: il sollecito è partito per email"></i>
+            }
+          </td>
+          <td class="small">
+            @if (n.email; as e) {
+              <p-tag [value]="L.email[e.status] ?? e.status" [severity]="$any(L.emailSev[e.status] ?? 'secondary')" [pTooltip]="e.error ?? e.to ?? ''" />
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="7" class="muted">Nessun sollecito inviato</td></tr>
+      </ng-template>
+    </p-table>
+
     <app-record-payment-dialog [(visible)]="dialog" [contractId]="contractId()" [contractNumber]="contractNumber()" (saved)="onSaved($event)" />
 
     <p-dialog header="Storno dell'incasso" [visible]="!!reversing()" (visibleChange)="!$event && reversing.set(null)" [modal]="true" [style]="{ width: '32rem' }" [draggable]="false">
@@ -144,6 +187,7 @@ import { RecordPaymentDialog } from './record-payment-dialog';
     .card.alert { border-color: var(--p-red-300); background: var(--p-red-50); }
     .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
     .head h4 { margin: 0; }
+    .mt-4 { margin-top: 1.75rem; }
     .num { text-align: right; }
     .nowrap { white-space: nowrap; }
     .small { font-size: 0.85rem; }
@@ -167,10 +211,13 @@ export class PaymentsPanel {
     pay: PAYMENT_STATUS_LABELS as Record<string, string>,
     paySev: PAYMENT_STATUS_SEVERITY as Record<string, string>,
     method: PAYMENT_METHOD_LABELS as Record<string, string>,
+    email: EMAIL_STATUS_LABELS as Record<string, string>,
+    emailSev: EMAIL_STATUS_SEVERITY as Record<string, string>,
   };
   protected readonly canWrite = inject(AuthService).can('payments.write');
   protected readonly items = signal<PaymentItem[]>([]);
   protected readonly summary = signal<ContractPaymentSummary | null>(null);
+  protected readonly notices = signal<DunningNoticeItem[]>([]);
   protected readonly dialog = signal(false);
   protected readonly reversing = signal<PaymentItem | null>(null);
   protected readonly busy = signal(false);
@@ -184,6 +231,7 @@ export class PaymentsPanel {
   load(id = this.contractId()) {
     this.api.forContract(id).subscribe((items) => this.items.set(items));
     this.api.summary(id).subscribe((s) => this.summary.set(s));
+    this.api.dunningNotices(id).subscribe((n) => this.notices.set(n));
   }
 
   protected onSaved(p: PaymentItem) {

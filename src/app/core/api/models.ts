@@ -250,7 +250,9 @@ export interface ContractDetail extends ContractListItem {
   withdrawalDeadline: string | null;
   withdrawnAt: string | null;
   suspendedAt: string | null;
-  suspensionReason: 'MOROSITA' | 'RICHIESTA_CLIENTE' | 'ALTRO' | null;
+  suspensionReason: SuspensionReason | null;
+  /** Sospeso dal lavoro giornaliero: si riprende da solo al rientro in regola. */
+  suspensionAuto: boolean;
   daysPastDue: number;
   cancelledAt: string | null;
   closedAt: string | null;
@@ -267,7 +269,7 @@ export interface ContractDetail extends ContractListItem {
     user: Ref | null;
     createdAt: string;
   }[];
-  can: { edit: boolean; sign: boolean; cancel: boolean; amend: boolean; withdraw: boolean };
+  can: { edit: boolean; sign: boolean; cancel: boolean; amend: boolean; withdraw: boolean; suspend: boolean; resume: boolean };
   // Fase 3
   /** Documento firmato (PDF con pagina di evidenze) se firmato con OTP. */
   documentId: string | null;
@@ -716,4 +718,33 @@ export interface ContractPaymentSummary {
   residualAmount: Money;
   nextDue: { dueDate: string; amount: Money } | null;
   canRecord: boolean;
+}
+
+export type SuspensionReason = 'MOROSITA' | 'RICHIESTA_CLIENTE' | 'ALTRO';
+
+export interface DunningNoticeItem {
+  id: string;
+  level: number;
+  /** Canale previsto; `sentVia` è quello usato (la PEC arriva in Fase 6). */
+  channel: 'EMAIL' | 'PEC';
+  sentVia: 'EMAIL' | 'PEC';
+  templateCode: string;
+  installment: { id: string; seq: number; dueDate: string };
+  daysPastDue: number;
+  overdueAmount: Money;
+  email: { id: string; status: string; to: string | null; error: string | null } | null;
+  createdAt: string;
+}
+
+export interface JobRunItem {
+  id: string;
+  job: string;
+  runDate: string;
+  trigger: 'AUTOMATICO' | 'MANUALE';
+  status: 'IN_CORSO' | 'COMPLETATO' | 'ERRORE';
+  startedAt: string;
+  finishedAt: string | null;
+  summary: { contracts: number; statusChanged: number; suspended: number; resumed: number; reminders: number; errors: number } | null;
+  error: string | null;
+  triggeredBy: Ref | null;
 }

@@ -8,6 +8,7 @@ import { DatePicker } from 'primeng/datepicker';
 import { InputText } from 'primeng/inputtext';
 import { Dialog } from 'primeng/dialog';
 import { Message } from 'primeng/message';
+import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
@@ -32,6 +33,8 @@ import {
   POSITION_STATUS_LABELS,
   POSITION_STATUS_SEVERITY,
   PRODUCT_TYPE_LABELS,
+  SUSPENSION_REASON_LABELS,
+  toOptions,
 } from '../../core/api/labels';
 import type {
   AmendmentItem,
@@ -41,6 +44,7 @@ import type {
   PlanSummary,
   PositionListItem,
   SignatureLink,
+  SuspensionReason,
 } from '../../core/api/models';
 import { PositionsApi } from '../../core/api/positions.api';
 import { AuthService } from '../../core/auth/auth.service';
@@ -54,7 +58,7 @@ import { AmendmentDialog } from './amendment-dialog';
 import { PositionDialog } from './position-dialog';
 import { SignaturePanel } from './signature-panel';
 
-type PromptKind = 'sign' | 'cancel' | 'withdraw';
+type PromptKind = 'sign' | 'cancel' | 'withdraw' | 'suspend' | 'resume';
 interface Prompt {
   kind: PromptKind;
   title: string;
@@ -66,7 +70,7 @@ interface Prompt {
   selector: 'app-contract-detail',
   imports: [
     DatePipe, FormsModule, RouterLink, Button, DatePicker, Dialog, Message, TableModule, Tabs, TabList, Tab, TabPanels,
-    TabPanel, Tag, Textarea, InputText, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
+    TabPanel, Tag, Textarea, InputText, Select, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
     DocumentsPanel,
     EmailsPanel,
     PaymentsPanel,
@@ -116,6 +120,7 @@ export class ContractDetailPage {
     pos: POSITION_STATUS_LABELS as Record<string, string>,
     posSev: POSITION_STATUS_SEVERITY as Record<string, string>,
     product: PRODUCT_TYPE_LABELS as Record<string, string>,
+    suspension: SUSPENSION_REASON_LABELS as Record<string, string>,
   };
 
   protected readonly openAmendment = computed(() =>
@@ -153,6 +158,8 @@ export class ContractDetailPage {
   protected readonly prompt = signal<Prompt | null>(null);
   protected promptDate: Date | null = new Date();
   protected promptReason = '';
+  protected suspendReason: SuspensionReason = 'RICHIESTA_CLIENTE';
+  protected readonly suspendOptions = toOptions(SUSPENSION_REASON_LABELS);
   protected readonly promptError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly today = new Date();
@@ -247,7 +254,10 @@ export class ContractDetailPage {
       sign: `Registra la firma su carta per ${what}`,
       cancel: `Annulla ${what}`,
       withdraw: 'Registra il recesso del cliente',
+      suspend: 'Sospendi la lavorazione del contratto',
+      resume: 'Riprendi la lavorazione del contratto',
     };
+    this.suspendReason = 'RICHIESTA_CLIENTE';
     this.prompt.set({ kind, amendment, title: titles[kind] });
   }
 
@@ -272,6 +282,10 @@ export class ContractDetailPage {
             switchMap((doc) => this.api.withdraw(c.id, { ...body, documentId: doc.id })),
           )
         : this.api.withdraw(c.id, body);
+    } else if (p.kind === 'suspend') {
+      req = this.api.suspend(c.id, { reason: this.suspendReason, notes: this.promptReason.trim() || null });
+    } else if (p.kind === 'resume') {
+      req = this.api.resume(c.id, this.promptReason.trim() || null);
     } else {
       if (!this.promptReason.trim()) return;
       req = p.amendment ? this.api.cancelAmendment(p.amendment.id, this.promptReason.trim()) : this.api.cancel(c.id, this.promptReason.trim());
@@ -281,7 +295,13 @@ export class ContractDetailPage {
       next: (updated) => {
         this.busy.set(false);
         this.prompt.set(null);
-        const done: Record<PromptKind, string> = { sign: 'Firma registrata', cancel: 'Annullamento registrato', withdraw: 'Recesso registrato' };
+        const done: Record<PromptKind, string> = {
+          sign: 'Firma registrata',
+          cancel: 'Annullamento registrato',
+          withdraw: 'Recesso registrato',
+          suspend: 'Contratto sospeso',
+          resume: 'Lavorazione ripresa',
+        };
         this.messages.add({ severity: 'success', summary: done[p.kind] });
         this.refresh(updated);
       },
@@ -290,6 +310,17 @@ export class ContractDetailPage {
         this.promptError.set(apiErrorMessage(e));
       },
     });
+  }
+
+  protected confirmLabel() {
+    const labels: Record<PromptKind, string> = {
+      sign: 'Registra firma',
+      withdraw: 'Conferma recesso',
+      cancel: 'Conferma annullamento',
+      suspend: 'Sospendi',
+      resume: 'Riprendi',
+    };
+    return labels[this.prompt()?.kind ?? 'cancel'];
   }
 
   protected closePrompt() {

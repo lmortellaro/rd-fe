@@ -21,6 +21,14 @@
         <p-button label="Nuova integrazione" icon="pi pi-plus" (onClick)="newAmendment()" />
       }
     }
+    @if (auth.can('contracts.suspend')) {
+      @if (c.can.suspend) {
+        <p-button label="Sospendi" icon="pi pi-pause" severity="warn" [outlined]="true" (onClick)="openPrompt('suspend')" />
+      }
+      @if (c.can.resume) {
+        <p-button label="Riprendi lavorazione" icon="pi pi-play" severity="success" (onClick)="openPrompt('resume')" />
+      }
+    }
     @if (c.can.withdraw && auth.can('contracts.withdraw')) {
       <p-button label="Registra recesso" icon="pi pi-undo" severity="danger" [outlined]="true" (onClick)="openPrompt('withdraw')" />
     }
@@ -48,7 +56,16 @@
     </p-message>
   }
 
-  @if (c.status !== 'ATTIVO') {
+  @if (c.status === 'SOSPESO') {
+    <p-message severity="warn" class="mb-3" icon="pi pi-pause-circle">
+      Lavorazione sospesa dal {{ c.suspendedAt | date: 'dd/MM/yyyy' }} per <strong>{{ (L.suspension[c.suspensionReason ?? 'ALTRO'] ?? '').toLowerCase() }}</strong>.
+      @if (c.suspensionAuto) {
+        Sospensione automatica ({{ c.daysPastDue }} giorni di ritardo): riprende da sola quando il cliente torna in regola con i pagamenti.
+      } @else {
+        Si riprende con "Riprendi lavorazione".
+      }
+    </p-message>
+  } @else if (c.status !== 'ATTIVO') {
     <p-message severity="error" class="mb-3">
       Contratto {{ L.status[c.status].toLowerCase() }}{{ c.cancelledAt ? ' il ' + (c.cancelledAt | date: 'dd/MM/yyyy') : '' }}{{ c.withdrawnAt ? ' (recesso comunicato il ' + (c.withdrawnAt | date: 'dd/MM/yyyy') + ')' : '' }}: nessuna lavorazione è possibile.
     </p-message>
@@ -284,6 +301,28 @@
         Il contratto passa a <strong>Receduto</strong>, le rate non pagate vengono annullate. L'operazione non è reversibile.
         Termine: {{ contract()?.withdrawalDeadline | date: 'dd/MM/yyyy' }}.
       </p>
+    } @else if (prompt()?.kind === 'suspend') {
+      <div class="form-grid">
+        <div class="field">
+          <label for="suspend-reason">Motivo</label>
+          <p-select inputId="suspend-reason" [options]="suspendOptions" optionLabel="label" optionValue="value" [(ngModel)]="suspendReason" appendTo="body" [fluid]="true" />
+        </div>
+        <div class="field">
+          <label for="suspend-notes">Note</label>
+          <textarea pTextarea id="suspend-notes" rows="3" [(ngModel)]="promptReason"></textarea>
+        </div>
+      </div>
+      <p class="muted">Finché è sospeso non si lavora la pratica; incassi e solleciti continuano. Una sospensione manuale si riprende solo a mano.</p>
+    } @else if (prompt()?.kind === 'resume') {
+      <div class="form-grid">
+        <div class="field">
+          <label for="resume-notes">Note (facoltative)</label>
+          <textarea pTextarea id="resume-notes" rows="3" [(ngModel)]="promptReason"></textarea>
+        </div>
+      </div>
+      @if (contract()?.paymentStatus === 'INSOLVENTE' || contract()?.paymentStatus === 'IN_RITARDO' || contract()?.paymentStatus === 'MAI_PAGATO') {
+        <p-message severity="warn">Il cliente non è in regola con i pagamenti: il lavoro giornaliero potrebbe sospendere di nuovo il contratto.</p-message>
+      }
     } @else if (prompt()?.kind === 'sign') {
       <div class="form-grid">
         <div class="field">
@@ -310,8 +349,8 @@
     <ng-template #footer>
       <p-button label="Chiudi" severity="secondary" [text]="true" (onClick)="closePrompt()" />
       <p-button
-        [label]="prompt()?.kind === 'sign' ? 'Registra firma' : prompt()?.kind === 'withdraw' ? 'Conferma recesso' : 'Conferma annullamento'"
-        [severity]="prompt()?.kind === 'sign' ? 'primary' : 'danger'"
+        [label]="confirmLabel()"
+        [severity]="prompt()?.kind === 'sign' || prompt()?.kind === 'resume' ? 'primary' : prompt()?.kind === 'suspend' ? 'warn' : 'danger'"
         (onClick)="confirmPrompt()"
         [loading]="busy()"
       />
