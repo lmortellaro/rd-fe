@@ -15,6 +15,12 @@ export const routes: Routes = [
     title: 'Firma del documento',
   },
   {
+    // Pagina pubblica per caricare i documenti richiesti (stesso principio: il token è la credenziale).
+    path: 'documenti/:token',
+    loadComponent: () => import('./features/uploads/public-upload.page').then((m) => m.PublicUploadPage),
+    title: 'Documenti da inviare',
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),

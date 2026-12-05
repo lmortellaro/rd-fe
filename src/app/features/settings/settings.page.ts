@@ -27,7 +27,7 @@ export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 
 
 /** Chiavi salvate da ciascuna sezione (ogni sezione ha il suo "Salva"). */
 const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti'>, SettingKey[]> = {
-  contratti: ['contracts.withdrawal_days'],
+  contratti: ['contracts.withdrawal_days', 'documents.upload_link_days'],
   pagamenti: [
     'payments.grace_days',
     'payments.dunning_schedule',

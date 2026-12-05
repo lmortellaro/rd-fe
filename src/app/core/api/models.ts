@@ -30,7 +30,8 @@ export type Permission =
   // Fase 4
   | 'settings.manage'
   | 'documents.write'
-  | 'emails.send';
+  | 'emails.send'
+  | 'contracts.process';
 
 export interface Page<T> {
   items: T[];
@@ -510,6 +511,7 @@ export interface DunningStep {
 
 export interface SettingValues {
   'contracts.withdrawal_days': number;
+  'documents.upload_link_days': number;
   'payments.grace_days': number;
   'payments.dunning_schedule': DunningStep[];
   'payments.auto_suspend_enabled': boolean;
@@ -604,4 +606,50 @@ export interface DocumentRequestsSummary {
   complete: boolean;
   requiredTotal: number;
   requiredValidated: number;
+}
+
+export interface UploadLinkInfo {
+  id: string;
+  expiresAt: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  uploads: number;
+  active: boolean;
+}
+
+export interface UploadLinkResult {
+  link: string;
+  info: UploadLinkInfo;
+  email: { to: string | null; status: EmailStatus; error: string | null } | null;
+}
+
+export interface PublicUploadItem {
+  id: string;
+  name: string;
+  description: string | null;
+  required: boolean;
+  status: DocumentRequestStatus;
+  filename: string | null;
+  rejectionReason: string | null;
+}
+
+export interface PublicUploadInfo {
+  companyName: string;
+  clientName: string;
+  contractNumber: string;
+  expiresAt: string;
+  complete: boolean;
+  items: PublicUploadItem[];
+}
+
+export interface OnboardingItem {
+  contractId: string;
+  contractNumber: string;
+  signedAt: string | null;
+  client: { id: string; name: string };
+  requiredTotal: number;
+  requiredValidated: number;
+  toReview: number;
+  missing: number;
+  complete: boolean;
 }

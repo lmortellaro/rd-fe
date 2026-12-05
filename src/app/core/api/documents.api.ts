@@ -8,7 +8,11 @@ import type {
   DocumentType,
   DocumentTemplateKind,
   Placeholder,
+  OnboardingItem,
   PublicSignatureInfo,
+  PublicUploadInfo,
+  UploadLinkInfo,
+  UploadLinkResult,
   SignatureLink,
   SignatureRequestItem,
   TemplateDetail,
@@ -118,6 +122,19 @@ export class DocumentsApi {
   removeRequest(id: string) {
     return this.http.delete<DocumentRequestsSummary>(`/api/v1/document-requests/${id}`);
   }
+
+  uploadLink(contractId: string) {
+    return this.http.get<{ link: UploadLinkInfo | null }>(`/api/v1/contracts/${contractId}/upload-link`);
+  }
+  createUploadLink(contractId: string, sendEmail: boolean) {
+    return this.http.post<UploadLinkResult>(`/api/v1/contracts/${contractId}/upload-link`, { sendEmail });
+  }
+  revokeUploadLink(contractId: string) {
+    return this.http.delete<{ link: UploadLinkInfo | null }>(`/api/v1/contracts/${contractId}/upload-link`);
+  }
+  onboarding() {
+    return this.http.get<OnboardingItem[]>('/api/v1/onboarding');
+  }
 }
 
 export type DocumentTypePayload = Partial<Omit<DocumentType, 'id'>>;
@@ -192,4 +209,23 @@ export function openBlob(blob: Blob, filename?: string) {
     window.open(url, '_blank', 'noopener');
   }
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Pagina pubblica di caricamento dei documenti (senza sessione: il token del link è la credenziale). */
+@Injectable({ providedIn: 'root' })
+export class PublicUploadApi {
+  private readonly http = inject(HttpClient);
+  private url(token: string) {
+    return `/api/v1/public/uploads/${encodeURIComponent(token)}`;
+  }
+
+  info(token: string) {
+    return this.http.get<PublicUploadInfo>(this.url(token));
+  }
+
+  upload(token: string, requestId: string, file: File) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<PublicUploadInfo>(`${this.url(token)}/requests/${encodeURIComponent(requestId)}`, form);
+  }
 }

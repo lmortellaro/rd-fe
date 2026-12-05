@@ -17,6 +17,7 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
 const TEMPLATE_LABELS: Record<string, string> = {
   EMAIL_BENVENUTO: 'Benvenuto',
   EMAIL_LINK_FIRMA: 'Link di firma',
+  EMAIL_RICHIESTA_DOCUMENTI: 'Richiesta documenti',
 };
 
 /** Email inviate al cliente per il contratto: stato, anteprima e reinvio di quelle non partite. */
@@ -26,7 +27,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
   template: `
     <div class="head">
       <p class="muted">
-        Le email partono in automatico (link di firma, benvenuto alla firma) dalla casella configurata in Impostazioni. I testi sono
+        Le email partono in automatico (link di firma, benvenuto e richiesta documenti alla firma) dalla casella configurata in Impostazioni. I testi sono
         modelli di tipo Email.
       </p>
       <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" pTooltip="Aggiorna" (onClick)="load()" />

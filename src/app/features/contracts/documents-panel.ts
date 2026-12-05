@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { ProgressBar } from 'primeng/progressbar';
 import { Select } from 'primeng/select';
@@ -19,7 +20,8 @@ import {
   DOCUMENT_STATUS_LABELS,
   DOCUMENT_STATUS_SEVERITY,
 } from '../../core/api/labels';
-import type { ContractDetail, DocumentItem, DocumentKit, DocumentRequestsSummary, DocumentType } from '../../core/api/models';
+import { ContractsApi } from '../../core/api/contracts.api';
+import type { ContractDetail, DocumentItem, DocumentKit, DocumentRequestsSummary, DocumentType, UploadLinkInfo, UploadLinkResult } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 
@@ -32,9 +34,52 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
  */
 @Component({
   selector: 'app-documents-panel',
-  imports: [DatePipe, FormsModule, Button, Dialog, Message, ProgressBar, Select, TableModule, Tag, Textarea, Tooltip],
+  imports: [DatePipe, FormsModule, Button, Dialog, InputText, Message, ProgressBar, Select, TableModule, Tag, Textarea, Tooltip],
   template: `
     <input #fileInput type="file" hidden [accept]="accept" (change)="fileChosen($event)" />
+
+    @if (summary()?.complete && contract().phase === 'ONBOARDING' && contract().status === 'ATTIVO') {
+      <div class="cta">
+        <i class="pi pi-check-circle"></i>
+        <div class="grow">
+          <strong>Documentazione completa</strong>
+          <div class="muted">Tutti i documenti obbligatori sono validati: la pratica può passare in lavorazione.</div>
+        </div>
+        @if (canProcess()) {
+          <p-button label="Avvia lavorazione" icon="pi pi-play" (onClick)="startOpen = true" />
+        }
+      </div>
+    }
+
+    @if (contract().signedAt && summary()?.items?.length) {
+      <section class="linkbox">
+        <div class="grow">
+          <div class="font-medium"><i class="pi pi-link"></i> Link per il cliente</div>
+          @if (uploadLink(); as l) {
+            @if (l.active) {
+              <div class="muted small">
+                Attivo fino al {{ l.expiresAt | date: 'dd/MM/yyyy' }} ·
+                {{ l.uploads === 1 ? '1 file caricato' : l.uploads + ' file caricati' }} dal cliente
+                @if (l.lastUsedAt) {
+                  · ultimo il {{ l.lastUsedAt | date: 'dd/MM/yyyy HH:mm' }}
+                }
+              </div>
+            } @else {
+              <div class="muted small">Nessun link attivo (l'ultimo è {{ l.expiresAt < now ? 'scaduto' : 'stato disattivato' }}).</div>
+            }
+          } @else {
+            <div class="muted small">Nessun link inviato.</div>
+          }
+        </div>
+        @if (canWrite()) {
+          <p-button label="Invia nuovo link per email" icon="pi pi-envelope" size="small" [outlined]="true" (onClick)="newLink(true)" [loading]="linkBusy()" />
+          <p-button label="Crea link da copiare" icon="pi pi-copy" size="small" [text]="true" (onClick)="newLink(false)" [disabled]="linkBusy()" />
+          @if (uploadLink()?.active) {
+            <p-button label="Disattiva" icon="pi pi-ban" size="small" severity="danger" [text]="true" (onClick)="revokeLink()" />
+          }
+        }
+      </section>
+    }
 
     <section class="block">
       <div class="head">
@@ -156,6 +201,33 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
       <p class="muted hint">Formati ammessi: PDF, JPEG, PNG, WebP, HEIC. Il tipo è verificato sul contenuto del file.</p>
     </section>
 
+    <p-dialog header="Link per caricare i documenti" [visible]="!!createdLink()" (visibleChange)="!$event && createdLink.set(null)" [modal]="true" [style]="{ width: '40rem' }" [draggable]="false">
+      @if (createdLink(); as c) {
+        @if (c.email?.status === 'IN_CODA') {
+          <p-message severity="success" icon="pi pi-envelope" class="mb-3">Inviato per email a <strong>{{ c.email?.to }}</strong>.</p-message>
+        } @else if (c.email?.status === 'ERRORE') {
+          <p-message severity="warn" class="mb-3">Email non inviata: {{ c.email?.error }}. Invia il link in un altro modo.</p-message>
+        }
+        <p>Il cliente apre il link e carica i documenti richiesti dal telefono o dal computer. Il link precedente non funziona più.</p>
+        <div class="link-row">
+          <input pInputText [value]="c.link" readonly (focus)="$any($event.target).select()" aria-label="Link per il caricamento" />
+          <p-button icon="pi pi-copy" label="Copia" (onClick)="copy(c.link)" />
+        </div>
+        <p class="muted small mt-3">Valido fino al {{ c.info.expiresAt | date: 'dd/MM/yyyy' }}. Il link è mostrato solo ora.</p>
+      }
+    </p-dialog>
+
+    <p-dialog header="Avvia lavorazione" [(visible)]="startOpen" [modal]="true" [style]="{ width: '30rem' }" [draggable]="false">
+      <p>La pratica {{ contract().number }} passa dalla fase <strong>Onboarding</strong> a <strong>Lavorazione</strong>.</p>
+      @if (contract().withdrawalDeadline && contract().withdrawalDeadline! >= today) {
+        <p-message severity="warn">Il periodo di recesso è ancora in corso (fino al {{ contract().withdrawalDeadline | date: 'dd/MM/yyyy' }}).</p-message>
+      }
+      <ng-template #footer>
+        <p-button label="Annulla" severity="secondary" [text]="true" (onClick)="startOpen = false" />
+        <p-button label="Avvia lavorazione" icon="pi pi-play" (onClick)="startProcessing()" [loading]="starting()" />
+      </ng-template>
+    </p-dialog>
+
     <p-dialog header="Rifiuta documento" [(visible)]="rejectOpen" [modal]="true" [style]="{ width: '30rem' }" [draggable]="false">
       <p>
         <strong>{{ rejecting?.label }}</strong>: il documento torna tra quelli da ricevere. Il motivo resta nello storico.
@@ -182,6 +254,14 @@ export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,i
     .link { cursor: pointer; color: var(--p-primary-color); }
     .rejected { color: var(--p-red-600); }
     .hint { font-size: 0.8rem; margin: 0.5rem 0 0; }
+    .small { font-size: 0.85rem; }
+    .grow { flex: 1; }
+    .cta { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-radius: 10px; background: var(--p-green-50); border: 1px solid var(--p-green-200); }
+    .cta > i { font-size: 1.6rem; color: var(--p-green-600); }
+    .linkbox { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.75rem 1rem; border: 1px solid var(--p-surface-200); border-radius: 10px; }
+    .linkbox i { color: var(--p-primary-color); }
+    .link-row { display: flex; gap: 0.5rem; }
+    .link-row input { flex: 1; font-family: var(--font-mono, monospace); font-size: 0.85rem; }
   `,
 })
 export class DocumentsPanel {
@@ -209,6 +289,15 @@ export class DocumentsPanel {
   protected readonly busy = signal<string | null>(null);
   protected readonly uploadingType = signal<string | null>(null);
   protected readonly canWrite = computed(() => this.auth.can('documents.write'));
+  protected readonly canProcess = computed(() => this.auth.can('contracts.process'));
+  private readonly contracts = inject(ContractsApi);
+  protected readonly uploadLink = signal<UploadLinkInfo | null>(null);
+  protected readonly createdLink = signal<UploadLinkResult | null>(null);
+  protected readonly linkBusy = signal(false);
+  protected readonly starting = signal(false);
+  protected startOpen = false;
+  protected readonly now = new Date().toISOString();
+  protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly percent = computed(() => {
     const s = this.summary();
     return s && s.requiredTotal ? Math.round((s.requiredValidated / s.requiredTotal) * 100) : 0;
@@ -236,7 +325,56 @@ export class DocumentsPanel {
 
   private load(contractId = this.contract().id) {
     this.api.requests(contractId).subscribe((s) => this.summary.set(s));
+    this.api.uploadLink(contractId).subscribe((r) => this.uploadLink.set(r.link));
     this.api.listForContract(contractId).subscribe((d) => this.documents.set(d.slice().reverse()));
+  }
+
+  protected newLink(sendEmail: boolean) {
+    this.linkBusy.set(true);
+    this.api.createUploadLink(this.contract().id, sendEmail).subscribe({
+      next: (r) => {
+        this.linkBusy.set(false);
+        this.uploadLink.set(r.info);
+        this.createdLink.set(r);
+      },
+      error: (e) => {
+        this.linkBusy.set(false);
+        this.messages.add({ severity: 'warn', summary: 'Link non creato', detail: apiErrorMessage(e), life: 8000 });
+      },
+    });
+  }
+
+  protected revokeLink() {
+    this.api.revokeUploadLink(this.contract().id).subscribe((r) => {
+      this.uploadLink.set(r.link);
+      this.messages.add({ severity: 'info', summary: 'Link disattivato', detail: 'Il cliente non può più caricare documenti da quel link.' });
+    });
+  }
+
+  protected async copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.messages.add({ severity: 'success', summary: 'Link copiato' });
+    } catch {
+      this.messages.add({ severity: 'warn', summary: 'Copia non riuscita', detail: 'Seleziona il link e copialo a mano' });
+    }
+  }
+
+  protected startProcessing() {
+    this.starting.set(true);
+    this.contracts.startProcessing(this.contract().id).subscribe({
+      next: () => {
+        this.starting.set(false);
+        this.startOpen = false;
+        this.messages.add({ severity: 'success', summary: 'Lavorazione avviata' });
+        this.changed.emit();
+      },
+      error: (e) => {
+        this.starting.set(false);
+        this.startOpen = false;
+        this.messages.add({ severity: 'warn', summary: 'Lavorazione non avviata', detail: apiErrorMessage(e), life: 8000 });
+      },
+    });
   }
 
   /** Ultimo documento rifiutato di un tipo (per mostrare il motivo accanto alla richiesta riaperta). */

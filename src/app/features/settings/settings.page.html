@@ -95,6 +95,13 @@
                 Dalla data di firma. Vale per i contratti firmati da ora in poi: le scadenze già calcolate non cambiano.
                 Il valore compare nei modelli come <span class="mono">{{ '{{contratto.giorniRecesso}}' }}</span>.
               </div>
+              <div class="field span-4">
+                <label for="s-upload-days">Validità del link per i documenti</label>
+                <p-inputnumber inputId="s-upload-days" [(ngModel)]="form['documents.upload_link_days']" [min]="1" [max]="365" [showButtons]="true" suffix=" giorni" />
+              </div>
+              <div class="field span-8 muted hint" style="align-self: end">
+                Il link con cui il cliente carica i documenti richiesti, inviato per email alla firma. Si può rigenerare dalla scheda Documenti del contratto.
+              </div>
             </div>
             <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'contratti'" (onClick)="save('contratti')" /></div>
           </div>

@@ -83,6 +83,8 @@ interface Prompt {
 })
 export class ContractDetailPage {
   readonly id = input.required<string>();
+  /** Scheda da aprire (es. `?tab=documenti` dalla Scrivania). */
+  readonly initialTab = input<string | undefined>(undefined, { alias: 'tab' });
 
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ContractsApi);
@@ -174,6 +176,10 @@ export class ContractDetailPage {
   protected readonly signedDate = computed(() => fromIsoDate(this.contract()?.signedAt?.slice(0, 10)));
 
   constructor() {
+    effect(() => {
+      const t = this.initialTab();
+      if (t) this.tab.set(t);
+    });
     effect(() => this.load(this.id()));
   }
 
