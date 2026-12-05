@@ -1021,17 +1021,21 @@ export interface WorkLog {
   minutes: number | null;
   running: boolean;
   canEdit: boolean;
+  legalCase?: { id: string; code: string } | null;
+  legalWork?: { id: string; title: string } | null;
 }
 
 export interface WorkLogPage extends Page<WorkLog> {
   totalMinutes: number;
 }
 
-/** Dove si lavora: posizione, contratto o solo cliente. */
+/** Dove si lavora: posizione, contratto, solo cliente, pratica legale o sua lavorazione. */
 export interface WorkScope {
   clientId?: string;
   contractId?: string;
   positionId?: string;
+  legalCaseId?: string;
+  legalWorkId?: string;
 }
 
 /** Contatori delle posizioni per il menu. */
@@ -1070,4 +1074,37 @@ export interface LegalCaseDetail extends LegalCaseListItem {
     removedBy: Ref | null;
     removalReason: string | null;
   }[];
+}
+
+export type LegalWorkStatus = 'DA_FARE' | 'IN_CORSO' | 'COMPLETATA' | 'ANNULLATA';
+
+export interface LegalWorkItem {
+  id: string;
+  legalCase: { id: string; code: string; title: string; status: LegalCaseStatus };
+  client: { id: string; name: string };
+  position: { id: string; positionNumber: string } | null;
+  type: { id: string; name: string };
+  title: string;
+  description: string | null;
+  status: LegalWorkStatus;
+  dueDate: string | null;
+  /** Aperta e con scadenza passata. */
+  overdue: boolean;
+  assignee: Ref | null;
+  completedAt: string | null;
+  outcome: string | null;
+  /** Tempo registrato sulla lavorazione. */
+  minutes: number;
+  createdBy: Ref | null;
+  createdAt: string;
+}
+
+export interface LegalWorkType {
+  id: string;
+  code: string;
+  name: string;
+  /** Giorni proposti per la scadenza; null = nessuna. */
+  defaultDueDays: number | null;
+  active: boolean;
+  sortOrder: number;
 }

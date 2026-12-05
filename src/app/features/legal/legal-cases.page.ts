@@ -10,7 +10,11 @@ import { SelectButton } from 'primeng/selectbutton';
 import { TableModule, type TableLazyLoadEvent } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Subject, debounceTime } from 'rxjs';
-import { LEGAL_CASE_STATUS_LABELS, LEGAL_CASE_STATUS_SEVERITY, toOptions } from '../../core/api/labels';
+import {
+  LEGAL_CASE_STATUS_LABELS,
+  LEGAL_CASE_STATUS_SEVERITY,
+  toOptions,
+} from '../../core/api/labels';
 import { LegalApi, type LegalCasesQuery } from '../../core/api/legal.api';
 import type { LegalCaseListItem } from '../../core/api/models';
 import { DashPipe } from '../../shared/empty-dash.pipe';
@@ -20,18 +24,55 @@ import { PageHeader } from '../../shared/page-header';
 /** Elenco delle pratiche legali (di default: le mie, non chiuse). */
 @Component({
   selector: 'app-legal-cases',
-  imports: [DatePipe, FormsModule, IconField, InputIcon, InputText, Select, SelectButton, TableModule, Tag, DashPipe, EurPipe, PageHeader],
+  imports: [
+    DatePipe,
+    FormsModule,
+    IconField,
+    InputIcon,
+    InputText,
+    Select,
+    SelectButton,
+    TableModule,
+    Tag,
+    DashPipe,
+    EurPipe,
+    PageHeader,
+  ],
   template: `
-    <app-page-header title="Pratiche legali" subtitle="Gruppi di posizioni dello stesso cliente seguiti dal reparto legale" />
+    <app-page-header
+      title="Pratiche legali"
+      subtitle="Gruppi di posizioni dello stesso cliente seguiti dal reparto legale"
+    />
 
     <div class="panel">
       <div class="filters">
         <p-iconfield class="search">
           <p-inputicon class="pi pi-search" />
-          <input pInputText type="search" class="w-full" placeholder="Codice o titolo della pratica, cliente" (input)="search$.next($any($event.target).value)" />
+          <input
+            pInputText
+            type="search"
+            class="w-full"
+            placeholder="Codice o titolo della pratica, cliente"
+            (input)="search$.next($any($event.target).value)"
+          />
         </p-iconfield>
-        <p-selectbutton [options]="scopes" optionLabel="label" optionValue="value" [ngModel]="scope()" (ngModelChange)="setScope($event)" [allowEmpty]="false" />
-        <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="query().status" (ngModelChange)="patch({ status: $event ?? undefined })" placeholder="Stato" [showClear]="true" />
+        <p-selectbutton
+          [options]="scopes"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="scope()"
+          (ngModelChange)="setScope($event)"
+          [allowEmpty]="false"
+        />
+        <p-select
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="query().status"
+          (ngModelChange)="patch({ status: $event ?? undefined })"
+          placeholder="Stato"
+          [showClear]="true"
+        />
       </div>
 
       <p-table
@@ -48,30 +89,60 @@ import { PageHeader } from '../../shared/page-header';
         class="mt-3"
       >
         <ng-template #header>
-          <tr><th>Pratica</th><th>Cliente</th><th>Assegnata a</th><th class="num">Posizioni</th><th class="num">Debito</th><th>Aperta il</th><th>Stato</th></tr>
+          <tr>
+            <th>Pratica</th>
+            <th>Cliente</th>
+            <th>Assegnata a</th>
+            <th class="num">Posizioni</th>
+            <th class="num">Debito</th>
+            <th>Aperta il</th>
+            <th>Stato</th>
+          </tr>
         </ng-template>
         <ng-template #body let-c>
           <tr class="clickable" (click)="open(c)">
-            <td><span class="mono">{{ c.code }}</span><div class="muted small">{{ c.title }}</div></td>
-            <td>{{ c.client.displayName }}<div class="muted small">{{ c.client.code }}</div></td>
+            <td>
+              <span class="mono">{{ c.code }}</span>
+              <div class="muted small">{{ c.title }}</div>
+            </td>
+            <td>
+              {{ c.client.displayName }}
+              <div class="muted small">{{ c.client.code }}</div>
+            </td>
             <td>{{ c.assignedUser?.name | dash }}</td>
             <td class="num">{{ c.positionCount }}</td>
             <td class="num">{{ c.totalDebt | eur }}</td>
             <td>{{ c.openedAt | date: 'dd/MM/yyyy' }}</td>
-            <td><p-tag [value]="statusLabels[c.status]" [severity]="$any(statusSeverity[c.status])" /></td>
+            <td>
+              <p-tag [value]="statusLabels[c.status]" [severity]="$any(statusSeverity[c.status])" />
+            </td>
           </tr>
         </ng-template>
         <ng-template #emptymessage>
-          <tr><td colspan="7" class="muted">Nessuna pratica.</td></tr>
+          <tr>
+            <td colspan="7" class="muted">Nessuna pratica.</td>
+          </tr>
         </ng-template>
       </p-table>
     </div>
   `,
   styles: `
-    .filters { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-    .search { flex: 1; min-width: 16rem; }
-    .small { font-size: 0.85rem; }
-    .num { text-align: right; }
+    .filters {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search {
+      flex: 1;
+      min-width: 16rem;
+    }
+    .small {
+      font-size: 0.85rem;
+    }
+    .num {
+      text-align: right;
+    }
   `,
 })
 export class LegalCasesPage {
@@ -90,7 +161,12 @@ export class LegalCasesPage {
   protected readonly rows = signal<LegalCaseListItem[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
-  protected readonly query = signal<LegalCasesQuery>({ page: 1, pageSize: 25, mine: true, open: true });
+  protected readonly query = signal<LegalCasesQuery>({
+    page: 1,
+    pageSize: 25,
+    mine: true,
+    open: true,
+  });
   protected readonly search$ = new Subject<string>();
 
   constructor() {

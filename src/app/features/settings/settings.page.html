@@ -85,7 +85,10 @@
 
       <p-tabpanel value="lavorazioni">
         @if (current() === 'lavorazioni') {
+          <h3 class="cat-title">Attività con tempo</h3>
           <app-activity-catalog />
+          <h3 class="cat-title">Lavorazioni legali</h3>
+          <app-legal-work-type-catalog />
         }
       </p-tabpanel>
 

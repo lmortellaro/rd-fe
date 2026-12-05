@@ -23,6 +23,7 @@ import type {
   ProductType,
   SignatureStatus,
   LegalCaseStatus,
+  LegalWorkStatus,
 } from './models';
 
 export const DEPARTMENT_LABELS: Record<Department, string> = {
@@ -363,4 +364,18 @@ export const LEGAL_CASE_STATUS_SEVERITY: Record<LegalCaseStatus, Severity> = {
   APERTA: 'info',
   IN_CORSO: 'warn',
   CHIUSA: 'secondary',
+};
+
+export const LEGAL_WORK_STATUS_LABELS: Record<LegalWorkStatus, string> = {
+  DA_FARE: 'Da fare',
+  IN_CORSO: 'In corso',
+  COMPLETATA: 'Completata',
+  ANNULLATA: 'Annullata',
+};
+
+export const LEGAL_WORK_STATUS_SEVERITY: Record<LegalWorkStatus, Severity> = {
+  DA_FARE: 'info',
+  IN_CORSO: 'warn',
+  COMPLETATA: 'success',
+  ANNULLATA: 'secondary',
 };

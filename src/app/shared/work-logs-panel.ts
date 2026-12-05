@@ -22,25 +22,54 @@ import { WorkLogDialog, type WorkLogDialogMode } from './work-log-dialog';
       <div class="total">
         <span class="muted">Tempo lavorato</span>
         <strong class="rd-display">{{ fmt(totalMinutes()) }}</strong>
-        <span class="muted">· {{ total() }} {{ total() === 1 ? 'lavorazione' : 'lavorazioni' }}</span>
+        <span class="muted"
+          >· {{ total() }} {{ total() === 1 ? 'lavorazione' : 'lavorazioni' }}</span
+        >
       </div>
       @if (canWrite()) {
         <div class="actions">
           @if (runningHere(); as r) {
-            <p-button [label]="'Ferma · ' + clockOf(timer.elapsed())" icon="pi pi-stop-circle" severity="danger" (onClick)="stop()" [loading]="stopping()" />
+            <p-button
+              [label]="'Ferma · ' + clockOf(timer.elapsed())"
+              icon="pi pi-stop-circle"
+              severity="danger"
+              (onClick)="stop()"
+              [loading]="stopping()"
+            />
           } @else {
             <span [pTooltip]="startBlocked() ?? undefined" tooltipPosition="top">
-              <p-button label="Avvia timer" icon="pi pi-play" [outlined]="true" [disabled]="!!startBlocked()" (onClick)="openDialog('start')" />
+              <p-button
+                label="Avvia timer"
+                icon="pi pi-play"
+                [outlined]="true"
+                [disabled]="!!startBlocked()"
+                (onClick)="openDialog('start')"
+              />
             </span>
           }
           <span [pTooltip]="readonlyReason() ?? undefined" tooltipPosition="top">
-            <p-button label="Registra lavorazione" icon="pi pi-plus" [disabled]="!!readonlyReason()" (onClick)="openDialog('create')" />
+            <p-button
+              label="Registra lavorazione"
+              icon="pi pi-plus"
+              [disabled]="!!readonlyReason()"
+              (onClick)="openDialog('create')"
+            />
           </span>
         </div>
       }
     </div>
 
-    <p-table [value]="items()" [lazy]="true" [paginator]="total() > rows" [rows]="rows" [totalRecords]="total()" (onLazyLoad)="load($event)" size="small" [rowHover]="true" [loading]="loading()">
+    <p-table
+      [value]="items()"
+      [lazy]="true"
+      [paginator]="total() > rows"
+      [rows]="rows"
+      [totalRecords]="total()"
+      (onLazyLoad)="load($event)"
+      size="small"
+      [rowHover]="true"
+      [loading]="loading()"
+    >
       <ng-template #header>
         <tr>
           <th style="width: 9rem">Quando</th>
@@ -64,7 +93,19 @@ import { WorkLogDialog, type WorkLogDialogMode } from './work-log-dialog';
           </td>
           @if (showWhere()) {
             <td>
-              @if (l.position) {
+              @if (l.legalWork && !scope().legalCaseId) {
+                <a [routerLink]="['/legale/pratiche', l.legalCase.id]">{{ l.legalCase.code }}</a>
+                <div class="muted desc">{{ l.legalWork.title }}</div>
+              } @else if (l.legalWork) {
+                {{ l.legalWork.title }}
+                @if (l.position) {
+                  <div class="muted desc">{{ l.position.positionNumber }}</div>
+                }
+              } @else if (l.legalCase && !scope().legalCaseId) {
+                <a [routerLink]="['/legale/pratiche', l.legalCase.id]">{{ l.legalCase.code }}</a>
+              } @else if (l.legalCase) {
+                <span class="muted">Pratica</span>
+              } @else if (l.position) {
                 <a [routerLink]="['/posizioni', l.position.id]">{{ l.position.positionNumber }}</a>
               } @else if (l.contract) {
                 <a [routerLink]="['/contratti', l.contract.id]">{{ l.contract.number }}</a>
@@ -83,30 +124,82 @@ import { WorkLogDialog, type WorkLogDialogMode } from './work-log-dialog';
           </td>
           <td class="right nowrap">
             @if (l.canEdit) {
-              <p-button icon="pi pi-pencil" [text]="true" size="small" severity="secondary" ariaLabel="Modifica" pTooltip="Modifica" (onClick)="openDialog('edit', l)" />
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                size="small"
+                severity="secondary"
+                ariaLabel="Modifica"
+                pTooltip="Modifica"
+                (onClick)="openDialog('edit', l)"
+              />
               @if (!l.running) {
-                <p-button icon="pi pi-trash" [text]="true" size="small" severity="danger" ariaLabel="Elimina" pTooltip="Elimina" (onClick)="remove(l)" />
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  size="small"
+                  severity="danger"
+                  ariaLabel="Elimina"
+                  pTooltip="Elimina"
+                  (onClick)="remove(l)"
+                />
               }
             }
           </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="6" class="muted empty">Nessuna lavorazione registrata.</td></tr>
+        <tr>
+          <td colspan="6" class="muted empty">Nessuna lavorazione registrata.</td>
+        </tr>
       </ng-template>
     </p-table>
 
-    <app-work-log-dialog [(visible)]="dialogOpen" [mode]="dialogMode()" [scope]="scope()" [target]="target()" [log]="editing()" (saved)="reload()" />
+    <app-work-log-dialog
+      [(visible)]="dialogOpen"
+      [mode]="dialogMode()"
+      [scope]="scope()"
+      [target]="target()"
+      [log]="editing()"
+      (saved)="reload()"
+    />
   `,
   styles: `
-    .head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
-    .total { display: flex; align-items: baseline; gap: 0.5rem; }
-    .total strong { font-size: 1.5rem; }
-    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .desc { font-size: 0.85rem; white-space: pre-wrap; }
-    .right { text-align: right; }
-    .nowrap { white-space: nowrap; }
-    .empty { padding: 1.5rem 0; text-align: center; }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .total {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .total strong {
+      font-size: 1.5rem;
+    }
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .desc {
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+    }
+    .right {
+      text-align: right;
+    }
+    .nowrap {
+      white-space: nowrap;
+    }
+    .empty {
+      padding: 1.5rem 0;
+      text-align: center;
+    }
   `,
 })
 export class WorkLogsPanel {
@@ -134,18 +227,30 @@ export class WorkLogsPanel {
 
   protected readonly canWrite = computed(() => this.auth.can('worklogs.write'));
   /** La colonna "Su" serve solo quando l'elenco mescola cliente, contratti e posizioni. */
-  protected readonly showWhere = computed(() => !this.scope().positionId);
+  protected readonly showWhere = computed(
+    () => !this.scope().positionId && !this.scope().legalWorkId,
+  );
   protected readonly runningHere = computed(() => {
     const r = this.timer.running();
     const s = this.scope();
     if (!r) return null;
-    const same = s.positionId ? r.position?.id === s.positionId : s.contractId ? r.contract?.id === s.contractId && !r.position : r.client.id === s.clientId && !r.contract;
+    const same = s.legalWorkId
+      ? r.legalWork?.id === s.legalWorkId
+      : s.legalCaseId
+        ? r.legalCase?.id === s.legalCaseId && !r.legalWork
+        : s.positionId
+          ? r.position?.id === s.positionId
+          : s.contractId
+            ? r.contract?.id === s.contractId && !r.position
+            : r.client.id === s.clientId && !r.contract;
     return same ? r : null;
   });
   protected readonly startBlocked = computed(() => {
     if (this.readonlyReason()) return this.readonlyReason();
     const r = this.timer.running();
-    return r ? `Hai già un timer avviato su ${r.position?.positionNumber ?? r.contract?.number ?? r.client.name}: fermalo dalla barra in alto` : null;
+    return r
+      ? `Hai già un timer avviato su ${r.position?.positionNumber ?? r.contract?.number ?? r.client.name}: fermalo dalla barra in alto`
+      : null;
   });
 
   constructor() {
@@ -167,15 +272,17 @@ export class WorkLogsPanel {
 
   private fetch() {
     this.loading.set(true);
-    this.api.list({ ...this.scope(), page: Math.floor(this.first / this.rows) + 1, pageSize: this.rows }).subscribe({
-      next: (p) => {
-        this.items.set(p.items);
-        this.total.set(p.total);
-        this.totalMinutes.set(p.totalMinutes);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    });
+    this.api
+      .list({ ...this.scope(), page: Math.floor(this.first / this.rows) + 1, pageSize: this.rows })
+      .subscribe({
+        next: (p) => {
+          this.items.set(p.items);
+          this.total.set(p.total);
+          this.totalMinutes.set(p.totalMinutes);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
   protected openDialog(mode: WorkLogDialogMode, log: WorkLog | null = null) {
@@ -189,11 +296,19 @@ export class WorkLogsPanel {
     this.timer.stop().subscribe({
       next: (l) => {
         this.stopping.set(false);
-        this.messages.add({ severity: 'success', summary: 'Timer fermato', detail: `${l.activityType.name}: ${duration(l.minutes)}` });
+        this.messages.add({
+          severity: 'success',
+          summary: 'Timer fermato',
+          detail: `${l.activityType.name}: ${duration(l.minutes)}`,
+        });
       },
       error: (e) => {
         this.stopping.set(false);
-        this.messages.add({ severity: 'warn', summary: 'Timer non fermato', detail: apiErrorMessage(e) });
+        this.messages.add({
+          severity: 'warn',
+          summary: 'Timer non fermato',
+          detail: apiErrorMessage(e),
+        });
       },
     });
   }
@@ -211,7 +326,12 @@ export class WorkLogsPanel {
             this.messages.add({ severity: 'success', summary: 'Lavorazione eliminata' });
             this.timer.touched();
           },
-          error: (e) => this.messages.add({ severity: 'warn', summary: 'Non eliminata', detail: apiErrorMessage(e) }),
+          error: (e) =>
+            this.messages.add({
+              severity: 'warn',
+              summary: 'Non eliminata',
+              detail: apiErrorMessage(e),
+            }),
         }),
     });
   }

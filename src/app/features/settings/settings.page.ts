@@ -22,6 +22,7 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { PageHeader } from '../../shared/page-header';
 import { DocumentCatalog } from './document-catalog';
 import { ActivityCatalog } from './activity-catalog';
+import { LegalWorkTypeCatalog } from './legal-work-type-catalog';
 import { MailAccountDialog } from './mail-account-dialog';
 
 export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni';
@@ -67,9 +68,13 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     MailAccountDialog,
     DocumentCatalog,
     ActivityCatalog,
+    LegalWorkTypeCatalog,
   ],
   templateUrl: './settings.page.html',
   styles: `
+    .cat-title { margin: 0 0 0.5rem; font-size: 1.05rem; }
+    .cat-title + * { display: block; }
+    app-activity-catalog { display: block; margin-bottom: 2rem; }
     .section { max-width: 860px; display: flex; flex-direction: column; gap: 1rem; }
     .hint { font-size: 0.85rem; }
     .row { display: flex; flex-direction: row; align-items: center; gap: 0.6rem; }

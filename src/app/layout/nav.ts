@@ -33,6 +33,7 @@ export const NAV: NavSection[] = [
     items: [
       { label: 'Coda del legale', icon: 'pi pi-inbox', link: '/legale/coda', permission: 'legal.read', badge: 'legal' },
       { label: 'Pratiche legali', icon: 'pi pi-folder-open', link: '/legale/pratiche', permission: 'legal.read' },
+      { label: 'Lavorazioni in scadenza', icon: 'pi pi-calendar-clock', link: '/legale/scadenze', permission: 'legal.read' },
     ],
   },
   {
