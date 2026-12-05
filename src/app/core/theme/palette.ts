@@ -3,11 +3,14 @@
  *
  * Da qui derivano:
  * - il tema PrimeNG (scala `primary` e `surface`, testi) → `theme.ts`;
- * - le variabili CSS `--rd-*` per gli elementi del brand (barra laterale, accento oro) → `applyPaletteCssVars()`.
+ * - le variabili CSS `--rd-*` per gli elementi del brand (barra laterale, accento oro) → `applyPaletteCssVars()`,
+ *   che scrive anche quelle dei caratteri definiti in `brand.ts`.
  *
  * I valori RGB e CMYK sono documentali (stampa, materiale grafico): il codice usa solo `hex`.
  * Per cambiare un colore basta il `hex`; tenere allineati RGB e CMYK se il colore va anche in stampa.
  */
+import { TYPOGRAPHY } from './brand';
+
 export interface BrandColor {
   /** Ruolo cromatico. */
   role: string;
@@ -110,7 +113,17 @@ export function paletteCssVars(p = PALETTE): Record<string, string> {
   };
 }
 
-/** Scrive le variabili `--rd-*` su `:root` (all'avvio dell'app). */
+/** Variabili CSS dei caratteri (vedi `brand.ts`). */
+export function typographyCssVars(t = TYPOGRAPHY): Record<string, string> {
+  return {
+    '--rd-font-display': t.display.family,
+    '--rd-font-display-weight': String(t.display.weight),
+    '--rd-font-display-tracking': t.display.tracking,
+    '--rd-font-body': t.body.family,
+  };
+}
+
+/** Scrive le variabili `--rd-*` (colori e caratteri) su `:root`, all'avvio dell'app. */
 export function applyPaletteCssVars(root: HTMLElement = document.documentElement, p = PALETTE) {
-  for (const [k, v] of Object.entries(paletteCssVars(p))) root.style.setProperty(k, v);
+  for (const [k, v] of Object.entries({ ...paletteCssVars(p), ...typographyCssVars() })) root.style.setProperty(k, v);
 }

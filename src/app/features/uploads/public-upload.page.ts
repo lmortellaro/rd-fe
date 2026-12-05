@@ -11,6 +11,7 @@ import type { PublicUploadInfo, PublicUploadItem } from '../../core/api/models';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { UPLOAD_ACCEPT } from '../contracts/documents-panel';
 import { PhotoPagesDialog } from '../../shared/photo-pages/photo-pages-dialog';
+import { BRAND } from '../../core/theme/brand';
 
 /**
  * Pagina pubblica dove il cliente carica i documenti richiesti, dal telefono o dal computer.
@@ -23,7 +24,7 @@ import { PhotoPagesDialog } from '../../shared/photo-pages/photo-pages-dialog';
     <input #fileInput type="file" hidden [accept]="accept" (change)="fileChosen($event)" />
     <div class="page">
       <header class="top">
-        <div class="brand"><i class="pi pi-folder-open"></i> {{ info()?.companyName ?? 'Documenti' }}</div>
+        <div class="brand"><img class="mark" [src]="brand.logo.mark" alt="" /> {{ info()?.companyName ?? 'Documenti' }}</div>
       </header>
 
       <main class="card">
@@ -107,8 +108,8 @@ import { PhotoPagesDialog } from '../../shared/photo-pages/photo-pages-dialog';
     :host { display: block; min-height: 100vh; background: var(--p-surface-100); }
     .page { max-width: 760px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
     .top { padding: 0.5rem 0; }
-    .brand { font-size: 1.25rem; font-weight: 700; display: flex; gap: 0.5rem; align-items: center; }
-    .brand i { color: var(--p-primary-color); }
+    .brand { font-family: var(--rd-font-display); letter-spacing: var(--rd-font-display-tracking); color: var(--rd-night); font-size: 1.2rem; font-weight: 700; display: flex; gap: 0.5rem; align-items: center; }
+    .brand .mark { width: 32px; height: 32px; }
     .card { background: var(--p-surface-0); border-radius: 14px; padding: 1.5rem; box-shadow: 0 6px 24px rgb(0 0 0 / 0.06); }
     h1 { font-size: 1.3rem; margin: 0 0 0.25rem; }
     .progress { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0; }
@@ -134,6 +135,7 @@ import { PhotoPagesDialog } from '../../shared/photo-pages/photo-pages-dialog';
   `,
 })
 export class PublicUploadPage {
+  protected readonly brand = BRAND;
   private readonly api = inject(PublicUploadApi);
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
 

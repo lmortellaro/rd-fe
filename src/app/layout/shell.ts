@@ -11,6 +11,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { PecSummaryService } from '../core/api/pec-summary.service';
 import { GlobalSearch } from './global-search';
 import { NAV } from './nav';
+import { BRAND } from '../core/theme/brand';
 
 @Component({
   selector: 'app-shell',
@@ -20,6 +21,7 @@ import { NAV } from './nav';
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
+  protected readonly brand = BRAND;
   protected readonly collapsed = signal(false);
   private readonly pec = inject(PecSummaryService);
   /** PEC da guardare: da smistare + non lette. */

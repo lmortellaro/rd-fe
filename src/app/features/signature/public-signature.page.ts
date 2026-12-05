@@ -12,6 +12,7 @@ import { PublicSignatureApi } from '../../core/api/documents.api';
 import type { PublicSignatureInfo } from '../../core/api/models';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { PdfPages } from '../../shared/pdf-pages';
+import { BRAND } from '../../core/theme/brand';
 
 /**
  * Pagina pubblica di firma con OTP, raggiunta dal link inviato al cliente.
@@ -24,7 +25,7 @@ import { PdfPages } from '../../shared/pdf-pages';
   template: `
     <div class="page">
       <header class="top">
-        <div class="brand"><i class="pi pi-verified"></i> {{ info()?.companyName ?? 'Firma elettronica' }}</div>
+        <div class="brand"><img class="mark" [src]="brand.logo.mark" alt="" /> {{ info()?.companyName ?? 'Firma elettronica' }}</div>
       </header>
 
       <main class="card">
@@ -131,8 +132,8 @@ import { PdfPages } from '../../shared/pdf-pages';
     :host { display: block; min-height: 100vh; background: var(--p-surface-100); }
     .page { max-width: 900px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
     .top { padding: 0.5rem 0; }
-    .brand { font-size: 1.25rem; font-weight: 700; display: flex; gap: 0.5rem; align-items: center; }
-    .brand i { color: var(--p-primary-color); }
+    .brand { font-family: var(--rd-font-display); letter-spacing: var(--rd-font-display-tracking); color: var(--rd-night); font-size: 1.2rem; font-weight: 700; display: flex; gap: 0.5rem; align-items: center; }
+    .brand .mark { width: 32px; height: 32px; }
     .card { background: var(--p-surface-0); border-radius: 14px; padding: 1.5rem; box-shadow: 0 6px 24px rgb(0 0 0 / 0.06); }
     h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
     .step { border-top: 1px solid var(--p-surface-200); padding-top: 1rem; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
@@ -153,6 +154,7 @@ import { PdfPages } from '../../shared/pdf-pages';
   `,
 })
 export class PublicSignaturePage {
+  protected readonly brand = BRAND;
   readonly token = input.required<string>();
 
   private readonly api = inject(PublicSignatureApi);

@@ -1,12 +1,24 @@
 @import 'primeicons/primeicons.css';
+/* Caratteri del brand (vedi core/theme/brand.ts), serviti dall'app */
+@import '@fontsource-variable/inter';
+@import '@fontsource/libre-baskerville/700.css';
 
 :root {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Ripiego prima che main.ts scriva le variabili da brand.ts */
+  font-family: var(--rd-font-body, 'Inter Variable', 'Helvetica Neue', Arial, sans-serif);
   color: var(--p-text-color);
   background: var(--p-surface-50);
 }
 
 * { box-sizing: border-box; }
+
+/* Carattere primario: titoli di pagina e di finestra */
+h1, h2, .p-dialog-title, .rd-display {
+  font-family: var(--rd-font-display, 'Palatino Linotype', 'Book Antiqua', Palatino, serif);
+  font-weight: var(--rd-font-display-weight, 700);
+  letter-spacing: var(--rd-font-display-tracking, 0.025em);
+  color: var(--rd-night, inherit);
+}
 body { margin: 0; }
 a { color: var(--p-primary-color); }
 

@@ -1,9 +1,12 @@
 <div class="shell" [class.collapsed]="collapsed()">
   <aside class="sidebar">
     <div class="brand">
-      <i class="pi pi-wallet"></i>
+      <img class="mark" [src]="brand.logo.markOnDark" alt="" />
       @if (!collapsed()) {
-        <span>RD Gestionale</span>
+        <span class="brand-text">
+          <span class="brand-name rd-display">{{ brand.name }}</span>
+          <small>Gestionale</small>
+        </span>
       }
     </div>
     <nav>

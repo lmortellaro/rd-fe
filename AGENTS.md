@@ -13,8 +13,10 @@ stanno nel repository backend: `rd-be/docs/ARCHITETTURA.md`, `MODELLO-DATI.md`, 
   cambiano quelli esistenti.
 - Permessi: la UI nasconde ciò che il ruolo non può fare (`AuthService.can()`, `permissionGuard`),
   ma la sicurezza vera è nel BE. Le nuove voci di menu vanno in `layout/nav.ts` con il permesso.
-- Colori: solo da `core/theme/palette.ts` (tema PrimeNG in `core/theme/theme.ts`, variabili CSS
-  `--rd-*` per gli elementi del brand). Niente colori esadecimali sparsi negli stili.
+- Brand: colori solo da `core/theme/palette.ts` (tema PrimeNG in `core/theme/theme.ts`, variabili CSS
+  `--rd-*`); nome, logo (`public/brand/`) e caratteri in `core/theme/brand.ts`. Titoli (`h1`, `h2`,
+  finestre, `.rd-display`) nel carattere primario serif, il resto in Inter. Niente colori esadecimali
+  né font sparsi negli stili.
 - Testi UI in italiano; identificatori in inglese.
 - Sviluppo: `npm start` (proxy `/api` → `localhost:3000`, vedi `proxy.conf.json`); test `npm test`;
   build `npm run build`.

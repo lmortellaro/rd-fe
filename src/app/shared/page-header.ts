@@ -16,7 +16,7 @@ import { Component, input } from '@angular/core';
   `,
   styles: `
     .header { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
-    h1 { margin: 0; font-size: 1.5rem; font-weight: 650; }
+    h1 { margin: 0; font-size: 1.5rem; }
     p { margin: 0.25rem 0 0; }
     .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   `,
