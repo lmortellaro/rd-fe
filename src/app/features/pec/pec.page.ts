@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -146,6 +147,15 @@ export class PecPage {
 
   constructor() {
     this.badge.refresh();
+    // Dalla campanella si può arrivare qui con la pagina già aperta: segue i parametri.
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((q) => {
+        const v = q.get('vista') as View | null;
+        if (v && v !== this.view()) this.view.set(v);
+        const id = q.get('apri');
+        if (id) this.openId.set(id);
+      });
   }
 
   protected setView(v: View) {

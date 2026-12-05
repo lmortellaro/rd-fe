@@ -7,7 +7,7 @@ import { Toast } from 'primeng/toast';
   selector: 'app-root',
   imports: [RouterOutlet, Toast, ConfirmDialog],
   template: `
-    <p-toast position="top-right" />
+    <p-toast position="top-right" [style]="{ top: '4.75rem' }" />
     <p-confirmdialog />
     <router-outlet />
   `,

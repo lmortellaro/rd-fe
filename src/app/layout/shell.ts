@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Avatar } from 'primeng/avatar';
 import { Badge } from 'primeng/badge';
@@ -13,12 +13,14 @@ import { PecSummaryService } from '../core/api/pec-summary.service';
 import { AgendaCountersService } from '../core/api/agenda-counters.service';
 import { GlobalSearch } from './global-search';
 import { WorkTimer } from './work-timer';
+import { NotificationBell } from './notification-bell';
+import { NotificationsService } from '../core/notifications/notifications.service';
 import { NAV } from './nav';
 import { BRAND } from '../core/theme/brand';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Badge, Button, Menu, Tooltip, GlobalSearch, WorkTimer],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Badge, Button, Menu, Tooltip, GlobalSearch, WorkTimer, NotificationBell],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -46,6 +48,9 @@ export class Shell {
     this.pec.start();
     this.positionCounters.start();
     this.agendaCounters.start();
+    const notifications = inject(NotificationsService);
+    notifications.start();
+    inject(DestroyRef).onDestroy(() => notifications.stop());
   }
 
   protected readonly nav = computed(() => {

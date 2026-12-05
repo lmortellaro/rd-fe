@@ -1199,3 +1199,27 @@ export interface AgendaCounters {
   today: number;
   overdue: number;
 }
+
+// ─── Notifiche in-app (fase 9b) ──────────────────────────────────────────────
+
+export type NotificationType =
+  | 'position.accelerated'
+  | 'pec.received'
+  | 'documents.uploaded'
+  | 'contract.signed'
+  | 'contract.withdrawn'
+  | 'contract.suspended'
+  | 'contract.resumed'
+  | 'agenda.assigned'
+  | 'agenda.auto';
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType | string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  clientId: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
