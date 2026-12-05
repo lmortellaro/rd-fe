@@ -12,6 +12,9 @@ import type {
   PaymentMethod,
   PaymentsPage,
   PaymentStatus,
+  ReschedulePayload,
+  ReschedulePreviewResponse,
+  RescheduleResult,
   SchedulePage,
 } from './models';
 
@@ -80,5 +83,13 @@ export class PaymentsApi {
 
   runDailyJob() {
     return this.http.post<JobRunItem>('/api/v1/jobs/payments-daily/run', {});
+  }
+
+  reschedulePreview(contractId: string, body: ReschedulePayload) {
+    return this.http.post<ReschedulePreviewResponse>(`/api/v1/contracts/${contractId}/reschedule/preview`, body);
+  }
+
+  reschedule(contractId: string, body: ReschedulePayload & { notes: string | null; sendEmail: boolean }) {
+    return this.http.post<RescheduleResult>(`/api/v1/contracts/${contractId}/reschedule`, body);
   }
 }

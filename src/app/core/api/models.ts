@@ -478,6 +478,8 @@ export interface EmailItem {
   attempts: number;
   lastError: string | null;
   hasPrivateLink: boolean;
+  /** Fase 5: documenti allegati (es. piano rate). */
+  attachmentsCount?: number;
   sentAt: string | null;
   createdAt: string;
 }
@@ -747,4 +749,25 @@ export interface JobRunItem {
   summary: { contracts: number; statusChanged: number; suspended: number; resumed: number; reminders: number; errors: number } | null;
   error: string | null;
   triggeredBy: Ref | null;
+}
+
+export interface ReschedulePayload {
+  planMode: PlanMode;
+  planDurationMonths?: number | null;
+  planCustomAmounts?: Money[] | null;
+  firstDueDate: string;
+}
+
+export interface ReschedulePreviewResponse {
+  residualAmount: Money;
+  residual: { contractServiceId: string; description: string; residualAmount: Money; openInstallments: number }[];
+  replacedInstallments: number;
+  preview: PlanPreview;
+}
+
+export interface RescheduleResult {
+  planId: string;
+  version: number;
+  documentId: string;
+  email: { id: string; status: EmailStatus; to: string | null; error: string | null } | null;
 }

@@ -46,6 +46,9 @@ const TEMPLATE_LABELS: Record<string, string> = {
         <tr>
           <td>
             <a class="link" (click)="open(e)">{{ e.subject }}</a>
+            @if (e.attachmentsCount) {
+              <i class="pi pi-paperclip muted ml-1" [title]="e.attachmentsCount === 1 ? '1 allegato' : e.attachmentsCount + ' allegati'"></i>
+            }
             <div class="muted small">{{ templateLabel(e.templateCode) }}</div>
           </td>
           <td>{{ e.to ?? '—' }}</td>

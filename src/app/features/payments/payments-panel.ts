@@ -10,17 +10,18 @@ import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import { Tooltip } from 'primeng/tooltip';
 import { EMAIL_STATUS_LABELS, EMAIL_STATUS_SEVERITY, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_SEVERITY } from '../../core/api/labels';
-import type { ContractPaymentSummary, DunningNoticeItem, PaymentItem } from '../../core/api/models';
+import type { ContractPaymentSummary, DunningNoticeItem, PaymentItem, RescheduleResult } from '../../core/api/models';
 import { PaymentsApi } from '../../core/api/payments.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { EurPipe } from '../../shared/money';
 import { RecordPaymentDialog } from './record-payment-dialog';
+import { RescheduleDialog } from './reschedule-dialog';
 
 /** Scheda "Pagamenti" del contratto: riepilogo, incassi e rimborsi, storni. */
 @Component({
   selector: 'app-payments-panel',
-  imports: [DatePipe, FormsModule, Button, Dialog, Message, TableModule, Tag, Textarea, Tooltip, EurPipe, RecordPaymentDialog],
+  imports: [DatePipe, FormsModule, Button, Dialog, Message, TableModule, Tag, Textarea, Tooltip, EurPipe, RecordPaymentDialog, RescheduleDialog],
   template: `
     @if (summary(); as s) {
       <div class="cards">
@@ -47,9 +48,14 @@ import { RecordPaymentDialog } from './record-payment-dialog';
 
     <div class="head">
       <h4>Incassi e rimborsi</h4>
-      @if (canWrite && summary()?.canRecord) {
-        <p-button label="Registra incasso" icon="pi pi-plus" (onClick)="dialog.set(true)" />
-      }
+      <div class="head-actions">
+        @if (canReschedule && summary()?.canRecord && summary()?.residualAmount !== '0.00') {
+          <p-button label="Ripianifica" icon="pi pi-calendar-plus" severity="secondary" [outlined]="true" (onClick)="rescheduling.set(true)" />
+        }
+        @if (canWrite && summary()?.canRecord) {
+          <p-button label="Registra incasso" icon="pi pi-plus" (onClick)="dialog.set(true)" />
+        }
+      </div>
     </div>
     <p-table [value]="items()" size="small" [rowHover]="true">
       <ng-template #header>
@@ -160,6 +166,8 @@ import { RecordPaymentDialog } from './record-payment-dialog';
       </ng-template>
     </p-table>
 
+    <app-reschedule-dialog [(visible)]="rescheduling" [contractId]="contractId()" [contractNumber]="contractNumber()" (saved)="onRescheduled($event)" />
+
     <app-record-payment-dialog [(visible)]="dialog" [contractId]="contractId()" [contractNumber]="contractNumber()" (saved)="onSaved($event)" />
 
     <p-dialog header="Storno dell'incasso" [visible]="!!reversing()" (visibleChange)="!$event && reversing.set(null)" [modal]="true" [style]="{ width: '32rem' }" [draggable]="false">
@@ -187,6 +195,7 @@ import { RecordPaymentDialog } from './record-payment-dialog';
     .card.alert { border-color: var(--p-red-300); background: var(--p-red-50); }
     .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
     .head h4 { margin: 0; }
+    .head-actions { display: flex; gap: 0.5rem; }
     .mt-4 { margin-top: 1.75rem; }
     .num { text-align: right; }
     .nowrap { white-space: nowrap; }
@@ -214,7 +223,10 @@ export class PaymentsPanel {
     email: EMAIL_STATUS_LABELS as Record<string, string>,
     emailSev: EMAIL_STATUS_SEVERITY as Record<string, string>,
   };
-  protected readonly canWrite = inject(AuthService).can('payments.write');
+  private readonly auth = inject(AuthService);
+  protected readonly canWrite = this.auth.can('payments.write');
+  protected readonly canReschedule = this.auth.can('payment_plans.manage');
+  protected readonly rescheduling = signal(false);
   protected readonly items = signal<PaymentItem[]>([]);
   protected readonly summary = signal<ContractPaymentSummary | null>(null);
   protected readonly notices = signal<DunningNoticeItem[]>([]);
@@ -236,6 +248,17 @@ export class PaymentsPanel {
 
   protected onSaved(p: PaymentItem) {
     this.messages.add({ severity: 'success', summary: p.kind === 'PAGAMENTO' ? 'Incasso registrato' : 'Rimborso registrato' });
+    this.load();
+    this.changed.emit();
+  }
+
+  protected onRescheduled(r: RescheduleResult) {
+    const detail = !r.email
+      ? 'PDF del piano archiviato tra i documenti'
+      : r.email.status === 'ERRORE'
+        ? `Email non inviata: ${r.email.error}`
+        : `Il PDF parte per email a ${r.email.to}`;
+    this.messages.add({ severity: r.email?.status === 'ERRORE' ? 'warn' : 'success', summary: `Nuovo piano rate (versione ${r.version})`, detail, life: 6000 });
     this.load();
     this.changed.emit();
   }
