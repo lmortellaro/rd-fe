@@ -66,6 +66,9 @@
       <p-tab value="riepilogo"><i class="pi pi-file"></i> Riepilogo</p-tab>
       @if (auth.can('payments.read')) {
         <p-tab value="piano"><i class="pi pi-calendar"></i> Piano rate</p-tab>
+        @if (c.signedAt) {
+          <p-tab value="pagamenti"><i class="pi pi-wallet"></i> Pagamenti</p-tab>
+        }
       }
       <p-tab value="posizioni"><i class="pi pi-briefcase"></i> Posizioni ({{ c.positionsCount }})</p-tab>
       <p-tab value="integrazioni"><i class="pi pi-clone"></i> Integrazioni ({{ c.amendments.length }})</p-tab>
@@ -128,6 +131,12 @@
           } @else {
             <p class="muted">Nessun piano rate.</p>
           }
+        </p-tabpanel>
+      }
+
+      @if (auth.can('payments.read') && c.signedAt) {
+        <p-tabpanel value="pagamenti">
+          <app-payments-panel [contractId]="c.id" [contractNumber]="c.number" (changed)="refresh()" />
         </p-tabpanel>
       }
 

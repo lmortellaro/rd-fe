@@ -31,7 +31,11 @@ export type Permission =
   | 'settings.manage'
   | 'documents.write'
   | 'emails.send'
-  | 'contracts.process';
+  | 'contracts.process'
+  | 'payments.write'
+  | 'payment_plans.manage'
+  | 'contracts.suspend'
+  | 'jobs.run';
 
 export interface Page<T> {
   items: T[];
@@ -104,6 +108,9 @@ export interface ClientListItem {
   owner: { id: string; name: string } | null;
   archivedAt: string | null;
   createdAt: string;
+  /** Stato pagamenti peggiore dei contratti firmati (null se nessuno). */
+  paymentStatus: PaymentStatus | null;
+  daysPastDue: number;
 }
 
 export interface ClientDetail extends ClientListItem {
@@ -652,4 +659,61 @@ export interface OnboardingItem {
   toReview: number;
   missing: number;
   complete: boolean;
+}
+
+// ─── Fase 5: incassi ─────────────────────────────────────────────────────────
+
+export type PaymentKind = 'PAGAMENTO' | 'RIMBORSO';
+export type PaymentMethod = 'BONIFICO' | 'SDD' | 'CARTA' | 'CONTANTI' | 'ALTRO';
+
+export interface PaymentItem {
+  id: string;
+  contractId: string;
+  contractNumber: string;
+  client: { id: string; displayName: string };
+  kind: PaymentKind;
+  amount: Money;
+  receivedOn: string;
+  method: PaymentMethod;
+  reference: string | null;
+  notes: string | null;
+  recordedBy: { id: string; name: string } | null;
+  createdAt: string;
+  reversedAt: string | null;
+  reversalReason: string | null;
+  allocations: { installmentId: string; seq: number; dueDate: string; planVersion: number; amount: Money }[];
+}
+
+export interface PaymentsPage extends Page<PaymentItem> {
+  netAmount: Money;
+}
+
+export interface ScheduleItem {
+  installmentId: string;
+  contractId: string;
+  contractNumber: string;
+  contractStatus: ContractStatus;
+  paymentStatus: PaymentStatus;
+  client: { id: string; displayName: string };
+  seq: number;
+  dueDate: string;
+  amount: Money;
+  paidAmount: Money;
+  residual: Money;
+  status: InstallmentStatus;
+  daysLate: number;
+}
+
+export interface SchedulePage extends Page<ScheduleItem> {
+  totals: { amount: Money; residual: Money };
+}
+
+export interface ContractPaymentSummary {
+  paymentStatus: PaymentStatus;
+  daysPastDue: number;
+  overdueAmount: Money;
+  paidAmount: Money;
+  residualAmount: Money;
+  nextDue: { dueDate: string; amount: Money } | null;
+  canRecord: boolean;
 }

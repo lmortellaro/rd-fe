@@ -27,6 +27,13 @@ export const NAV: NavSection[] = [
     ],
   },
   {
+    title: 'Pagamenti',
+    items: [
+      { label: 'Scadenziario', icon: 'pi pi-calendar-clock', link: '/pagamenti/scadenziario', permission: 'payments.read' },
+      { label: 'Incassi', icon: 'pi pi-wallet', link: '/pagamenti/incassi', permission: 'payments.read' },
+    ],
+  },
+  {
     title: 'Anagrafiche',
     items: [
       { label: 'Finanziarie', icon: 'pi pi-building-columns', link: '/finanziarie', permission: 'lenders.read' },

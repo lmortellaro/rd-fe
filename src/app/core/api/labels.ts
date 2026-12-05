@@ -9,6 +9,8 @@ import type {
   GuaranteeType,
   InstallmentStatus,
   LenderKind,
+  PaymentKind,
+  PaymentMethod,
   PaymentStatus,
   Permission,
   PlanMode,
@@ -268,4 +270,16 @@ export const EMAIL_STATUS_SEVERITY: Record<'IN_CODA' | 'INVIATA' | 'ERRORE', 'in
   IN_CODA: 'info',
   INVIATA: 'success',
   ERRORE: 'danger',
+};
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  BONIFICO: 'Bonifico',
+  SDD: 'Addebito SDD',
+  CARTA: 'Carta',
+  CONTANTI: 'Contanti',
+  ALTRO: 'Altro',
+};
+export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = {
+  PAGAMENTO: 'Incasso',
+  RIMBORSO: 'Rimborso',
 };

@@ -16,6 +16,7 @@ import { switchMap, type Observable } from 'rxjs';
 import { ContractsApi } from '../../core/api/contracts.api';
 import { DocumentsApi, DocumentTypesApi, openBlob, SignaturesApi } from '../../core/api/documents.api';
 import { DocumentsPanel, UPLOAD_ACCEPT } from './documents-panel';
+import { PaymentsPanel } from '../payments/payments-panel';
 import { EmailsPanel } from './emails-panel';
 import {
   AMENDMENT_STATUS_LABELS,
@@ -68,6 +69,7 @@ interface Prompt {
     TabPanel, Tag, Textarea, InputText, PageHeader, PlanTable, EurPipe, DashPipe, PositionDialog, AmendmentDialog, SignaturePanel,
     DocumentsPanel,
     EmailsPanel,
+    PaymentsPanel,
   ],
   templateUrl: './contract-detail.page.html',
   styles: `

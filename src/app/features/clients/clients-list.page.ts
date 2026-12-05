@@ -14,6 +14,7 @@ import type { TableLazyLoadEvent } from 'primeng/types/table';
 import { Subject, debounceTime } from 'rxjs';
 import { ClientsApi, type ClientsQuery } from '../../core/api/clients.api';
 import type { ClientKind, ClientListItem } from '../../core/api/models';
+import { PAYMENT_STATUS_LABELS, PAYMENT_STATUS_SEVERITY } from '../../core/api/labels';
 import { AuthService } from '../../core/auth/auth.service';
 import { PageHeader } from '../../shared/page-header';
 
@@ -81,6 +82,7 @@ import { PageHeader } from '../../shared/page-header';
             <th>Contatti</th>
             <th>Città</th>
             <th>Consulente</th>
+            <th>Pagamenti</th>
             <th style="width: 8rem">Inserito</th>
           </tr>
         </ng-template>
@@ -100,11 +102,19 @@ import { PageHeader } from '../../shared/page-header';
             </td>
             <td>{{ c.city ?? '—' }}{{ c.province ? ' (' + c.province + ')' : '' }}</td>
             <td>{{ c.owner?.name ?? '—' }}</td>
+            <td>
+              @if (c.paymentStatus) {
+                <p-tag [value]="payLabels[c.paymentStatus]" [severity]="$any(paySeverity[c.paymentStatus])" />
+                @if (c.daysPastDue > 0) {
+                  <div class="small-late" [class.grace]="c.paymentStatus === 'REGOLARE'">{{ c.daysPastDue }} gg</div>
+                }
+              } @else { — }
+            </td>
             <td>{{ c.createdAt | date: 'dd/MM/yyyy' }}</td>
           </tr>
         </ng-template>
         <ng-template #emptymessage>
-          <tr><td colspan="7" class="muted">Nessun cliente trovato</td></tr>
+          <tr><td colspan="8" class="muted">Nessun cliente trovato</td></tr>
         </ng-template>
       </p-table>
     </div>
@@ -112,6 +122,8 @@ import { PageHeader } from '../../shared/page-header';
   styles: `
     .filters { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
     .search { flex: 1; min-width: 280px; }
+    .small-late { font-size: 0.8rem; color: var(--p-red-600); margin-top: 0.15rem; }
+    .small-late.grace { color: var(--p-text-muted-color); }
   `,
 })
 export class ClientsListPage {
@@ -125,6 +137,8 @@ export class ClientsListPage {
     { label: 'Persone giuridiche', value: 'PG' },
   ];
 
+  protected readonly payLabels = PAYMENT_STATUS_LABELS as Record<string, string>;
+  protected readonly paySeverity = PAYMENT_STATUS_SEVERITY as Record<string, string>;
   protected readonly rows = signal<ClientListItem[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);

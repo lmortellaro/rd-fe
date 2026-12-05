@@ -41,6 +41,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/contracts/contracts.routes').then((m) => m.CONTRACTS_ROUTES),
       },
       {
+        path: 'pagamenti',
+        canActivate: [permissionGuard('payments.read')],
+        loadChildren: () => import('./features/payments/payments.routes').then((m) => m.PAYMENTS_ROUTES),
+      },
+      {
         path: 'posizioni',
         canActivate: [permissionGuard('positions.read')],
         loadChildren: () => import('./features/positions/positions.routes').then((m) => m.POSITIONS_ROUTES),
