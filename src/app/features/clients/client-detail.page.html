@@ -25,11 +25,11 @@
     @if (c.archivedAt) {
       <p-tag value="Archiviato" severity="warn" />
     }
-    <!-- Fase 7: qui il banner "Situazione pratica" (fase, reparto, semafori SLA) -->
   </div>
 
-  <p-tabs value="anagrafica">
+  <p-tabs value="situazione">
     <p-tablist>
+      <p-tab value="situazione"><i class="pi pi-compass"></i> Situazione</p-tab>
       <p-tab value="anagrafica"><i class="pi pi-id-card"></i> Anagrafica</p-tab>
       @if (auth.can('contracts.read')) {
         <p-tab value="contratti"><i class="pi pi-file-edit"></i> Contratti ({{ contracts().length }})</p-tab>
@@ -51,6 +51,9 @@
       }
     </p-tablist>
     <p-tabpanels>
+      <p-tabpanel value="situazione">
+        <app-client-situation [clientId]="c.id" [clientName]="c.displayName" />
+      </p-tabpanel>
       <p-tabpanel value="anagrafica">
         <dl class="kv">
           @if (c.kind === 'PF') {

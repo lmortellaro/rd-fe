@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { toParams } from './http-params';
-import type { ClientDetail, ClientKind, ClientListItem, Page, PageQuery } from './models';
+import type { ClientDetail, ClientKind, ClientListItem, Page, PageQuery, ClientSituation } from './models';
 
 export interface ClientsQuery extends PageQuery {
   kind?: ClientKind;
@@ -25,6 +25,11 @@ export class ClientsApi {
   }
   get(id: string) {
     return this.http.get<ClientDetail>(`${this.base}/${id}`);
+  }
+
+  /** Scheda "Situazione": le sezioni senza permesso arrivano null. */
+  situation(id: string) {
+    return this.http.get<ClientSituation>(`${this.base}/${id}/situation`);
   }
   create(body: ClientPayload & { kind: ClientKind }) {
     return this.http.post<ClientDetail>(this.base, body);

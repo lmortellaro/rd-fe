@@ -35,6 +35,7 @@ import { toIsoDate } from '../../shared/dates';
 import { DashPipe } from '../../shared/empty-dash.pipe';
 import { EurPipe, fromCents, toCents } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
+import { AgendaTaskDialog } from '../../shared/agenda-task-dialog';
 import { PositionDialog } from '../contracts/position-dialog';
 import { AccelerationDialog } from './acceleration-dialog';
 
@@ -43,7 +44,7 @@ const OUTCOMES_WITH_AMOUNT: ClosureOutcome[] = ['SALDATA', 'STRALCIATA', 'RISTRU
 
 @Component({
   selector: 'app-position-detail',
-  imports: [
+  imports: [AgendaTaskDialog, 
     DatePipe, FormsModule, RouterLink, AutoComplete, Button, DatePicker, Dialog, InputNumber, InputText, Message, Select,
     TableModule, Tag, Textarea, PageHeader, DashPipe, EurPipe, PositionDialog, WorkLogsPanel, AccelerationDialog,
   ],
@@ -58,6 +59,8 @@ const OUTCOMES_WITH_AMOUNT: ClosureOutcome[] = ['SALDATA', 'STRALCIATA', 'RISTRU
 })
 export class PositionDetailPage {
   readonly id = input.required<string>();
+  protected agendaOpen = false;
+  protected readonly canAgenda = inject(AuthService).can('agenda.write');
 
   protected readonly auth = inject(AuthService);
   private readonly api = inject(PositionsApi);

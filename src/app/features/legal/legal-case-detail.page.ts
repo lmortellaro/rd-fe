@@ -29,6 +29,7 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { DashPipe } from '../../shared/empty-dash.pipe';
 import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
+import { AgendaTaskDialog } from '../../shared/agenda-task-dialog';
 import { WorkLogsPanel } from '../../shared/work-logs-panel';
 import { LegalWorkDialog } from './legal-work-dialog';
 import { LegalWorksList } from './legal-works-list';
@@ -40,7 +41,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
 /** Dettaglio della pratica legale: posizioni attive, storico di ingressi e uscite, chiusura. */
 @Component({
   selector: 'app-legal-case-detail',
-  imports: [
+  imports: [AgendaTaskDialog, 
     PositionRef, DatePipe,
     FormsModule,
     RouterLink,
@@ -76,6 +77,9 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
           [text]="true"
           [routerLink]="['/clienti', c.client.id]"
         />
+        @if (canAgenda) {
+          <p-button label="Aggiungi in agenda" icon="pi pi-calendar-plus" severity="secondary" [text]="true" (onClick)="agendaOpen = true" />
+        }
         @if (canWrite) {
           @if (c.status === 'CHIUSA') {
             <p-button label="Riapri" icon="pi pi-replay" (onClick)="reopen()" />
@@ -98,6 +102,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
           }
         }
       </app-page-header>
+      <app-agenda-task-dialog [(visible)]="agendaOpen" [links]="{ clientId: c.client.id, legalCaseId: c.id, label: c.client.displayName + ' · ' + c.code }" />
 
       <div class="badges">
         <p-tag [value]="statusLabels[c.status]" [severity]="$any(statusSeverity[c.status])" />
@@ -471,6 +476,8 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
 })
 export class LegalCaseDetailPage {
   readonly id = input.required<string>();
+  protected agendaOpen = false;
+  protected readonly canAgenda = inject(AuthService).can('agenda.write');
   private readonly api = inject(LegalApi);
   private readonly positionsApi = inject(PositionsApi);
   private readonly admin = inject(AdminApi);

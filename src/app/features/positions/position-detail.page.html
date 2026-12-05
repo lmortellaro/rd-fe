@@ -3,6 +3,9 @@
 } @else if (position(); as p) {
   <app-page-header [title]="'Posizione ' + p.code" [subtitle]="p.lender.name + ' n. ' + p.positionNumber + ' · ' + p.client.displayName">
     <p-button label="Contratto" icon="pi pi-file-edit" severity="secondary" [text]="true" [routerLink]="['/contratti', p.contract.id]" />
+    @if (canAgenda) {
+      <p-button label="Aggiungi in agenda" icon="pi pi-calendar-plus" severity="secondary" [text]="true" (onClick)="agendaOpen = true" />
+    }
     @if (canAccelerate()) {
       <p-button label="Decadenza" icon="pi pi-exclamation-triangle" severity="danger" [outlined]="true" (onClick)="accelerationDialog.set(true)" />
     }
@@ -15,6 +18,10 @@
       }
     }
   </app-page-header>
+  <app-agenda-task-dialog
+    [(visible)]="agendaOpen"
+    [links]="{ clientId: p.client.id, contractId: p.contract.id, positionId: p.id, label: p.client.displayName + ' · ' + p.code }"
+  />
 
   <div class="badges">
     <p-tag [value]="L.status[p.status]" [severity]="$any(L.statusSev[p.status])" />

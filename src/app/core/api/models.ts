@@ -1223,3 +1223,59 @@ export interface NotificationItem {
   readAt: string | null;
   createdAt: string;
 }
+
+// ─── Scheda "Situazione" del cliente (fase 9c) ───────────────────────────────
+
+export type SituationLight = 'VERDE' | 'GIALLO' | 'ROSSO' | 'GRIGIO';
+
+export interface SituationSignal {
+  light: SituationLight;
+  /** Motivi in ordine di gravità. */
+  reasons: string[];
+}
+
+export interface SituationPayments {
+  status: PaymentStatus;
+  daysPastDue: number;
+  total: Money;
+  paid: Money;
+  overdue: Money;
+  installmentsPaid: number;
+  installmentsTotal: number;
+  nextInstallment: { dueDate: string; amount: Money } | null;
+}
+
+export interface SituationContract extends SituationSignal {
+  id: string;
+  number: string;
+  phase: ContractPhase;
+  status: ContractStatus;
+  signedAt: string | null;
+  payments: SituationPayments | null;
+  documents: { required: number; received: number; missing: string[] };
+}
+
+export interface SituationPosition extends SituationSignal {
+  id: string;
+  code: string;
+  positionNumber: string;
+  contractId: string;
+  lender: { id: string; name: string };
+  status: PositionStatus;
+  assignedDepartment: Department | null;
+  initialAmount: Money;
+  residualDebt: Money | null;
+  finalAmount: Money | null;
+  legalCase: { id: string; code: string } | null;
+  lastActivity: string | null;
+}
+
+export interface ClientSituation extends SituationSignal {
+  today: string;
+  contracts: SituationContract[] | null;
+  positions: SituationPosition[] | null;
+  totals: { positions: number; open: number; closed: number; initialDebt: Money; residualDebt: Money; settled: Money } | null;
+  pec: { awaitingReply: number; overdue: number } | null;
+  legal: { openCases: number; openWorks: number; overdueWorks: number; nextWork: { title: string; dueDate: string; legalCaseId: string } | null } | null;
+  time: { totalMinutes: number; last30DaysMinutes: number; byDepartment: { department: Department; minutes: number }[]; lastActivityAt: string | null } | null;
+}
