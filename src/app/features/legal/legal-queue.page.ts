@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -25,17 +24,7 @@ interface ClientGroup {
 /** Coda del legale: posizioni passate al reparto (decadute o tolte da una pratica), per cliente. */
 @Component({
   selector: 'app-legal-queue',
-  imports: [
-    DatePipe,
-    FormsModule,
-    RouterLink,
-    Button,
-    Checkbox,
-    Tag,
-    EurPipe,
-    PageHeader,
-    TakeOverDialog,
-  ],
+  imports: [FormsModule, RouterLink, Button, Checkbox, Tag, EurPipe, PageHeader, TakeOverDialog],
   template: `
     <app-page-header
       title="Coda del legale"

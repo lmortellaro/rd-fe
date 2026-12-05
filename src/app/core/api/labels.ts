@@ -24,6 +24,8 @@ import type {
   SignatureStatus,
   LegalCaseStatus,
   LegalWorkStatus,
+  ProposalKind,
+  ProposalStatus,
 } from './models';
 
 export const DEPARTMENT_LABELS: Record<Department, string> = {
@@ -378,4 +380,34 @@ export const LEGAL_WORK_STATUS_SEVERITY: Record<LegalWorkStatus, Severity> = {
   IN_CORSO: 'warn',
   COMPLETATA: 'success',
   ANNULLATA: 'secondary',
+};
+
+export const PROPOSAL_KIND_LABELS: Record<ProposalKind, string> = {
+  SALDO_STRALCIO: 'Saldo e stralcio',
+  PIANO_RIENTRO: 'Piano di rientro',
+  RINEGOZIAZIONE: 'Rinegoziazione',
+  SOSPENSIONE: 'Sospensione dei pagamenti',
+  ALTRO: 'Altro',
+};
+
+export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {
+  BOZZA: 'Bozza',
+  INVIATA: 'In attesa di risposta',
+  RICEVUTA: 'Da valutare',
+  CONTROPROPOSTA: 'Controproposta',
+  ACCETTATA: 'Accettata',
+  RIFIUTATA: 'Rifiutata',
+  SCADUTA: 'Scaduta',
+  RITIRATA: 'Ritirata',
+};
+
+export const PROPOSAL_STATUS_SEVERITY: Record<ProposalStatus, Severity> = {
+  BOZZA: 'secondary',
+  INVIATA: 'info',
+  RICEVUTA: 'warn',
+  CONTROPROPOSTA: 'contrast',
+  ACCETTATA: 'success',
+  RIFIUTATA: 'danger',
+  SCADUTA: 'secondary',
+  RITIRATA: 'secondary',
 };

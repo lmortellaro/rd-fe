@@ -32,6 +32,7 @@ import { PageHeader } from '../../shared/page-header';
 import { WorkLogsPanel } from '../../shared/work-logs-panel';
 import { LegalWorkDialog } from './legal-work-dialog';
 import { LegalWorksList } from './legal-works-list';
+import { ProposalsPanel } from './proposals-panel';
 
 type DialogKind = 'edit' | 'add' | 'remove' | 'close';
 
@@ -56,6 +57,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
     PageHeader,
     LegalWorkDialog,
     LegalWorksList,
+    ProposalsPanel,
     WorkLogsPanel,
   ],
   template: `
@@ -106,8 +108,10 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
           <div>
             <dt>Cliente</dt>
             <dd>
-              <a [routerLink]="['/clienti', c.client.id]">{{ c.client.displayName }}</a
-              ><small class="muted sep">{{ c.client.code }}</small>
+              <a [routerLink]="['/clienti', c.client.id]">{{ c.client.displayName }}</a><small
+                class="muted sep"
+                >{{ c.client.code }}</small
+              >
             </dd>
           </div>
           <div>
@@ -200,6 +204,17 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
         </p-table>
       </div>
 
+      @if (canReadProposals) {
+        <div class="panel mb-3">
+          <app-proposals-panel
+            [legalCaseId]="c.id"
+            [positions]="c.positions"
+            [closed]="c.status === 'CHIUSA'"
+            (updated)="refresh()"
+          />
+        </div>
+      }
+
       <div class="panel mb-3">
         <div class="panel-head">
           <h4>Lavorazioni</h4>
@@ -251,8 +266,7 @@ type DialogKind = 'edit' | 'add' | 'remove' | 'close';
               <td>
                 <a class="mono" [routerLink]="['/posizioni', h.position.id]">{{
                   h.position.positionNumber
-                }}</a
-                ><small class="muted sep">{{ h.position.lenderName }}</small>
+                }}</a><small class="muted sep">{{ h.position.lenderName }}</small>
               </td>
               <td>
                 {{ h.addedAt | date: 'dd/MM/yyyy HH:mm' }}
@@ -463,7 +477,9 @@ export class LegalCaseDetailPage {
   private readonly admin = inject(AdminApi);
   private readonly messages = inject(MessageService);
   private readonly counters = inject(PositionCountersService);
-  protected readonly canWrite = inject(AuthService).can('legal.write');
+  private readonly auth = inject(AuthService);
+  protected readonly canWrite = this.auth.can('legal.write');
+  protected readonly canReadProposals = this.auth.can('proposals.read');
 
   protected readonly statusLabels = LEGAL_CASE_STATUS_LABELS as Record<string, string>;
   protected readonly statusSeverity = LEGAL_CASE_STATUS_SEVERITY as Record<string, string>;

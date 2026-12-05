@@ -1108,3 +1108,49 @@ export interface LegalWorkType {
   active: boolean;
   sortOrder: number;
 }
+
+// ── Fase 8c: proposte ──
+
+export type ProposalKind = 'SALDO_STRALCIO' | 'PIANO_RIENTRO' | 'RINEGOZIAZIONE' | 'SOSPENSIONE' | 'ALTRO';
+export type ProposalStatus = 'BOZZA' | 'INVIATA' | 'RICEVUTA' | 'CONTROPROPOSTA' | 'ACCETTATA' | 'RIFIUTATA' | 'SCADUTA' | 'RITIRATA';
+
+export interface ProposalItem {
+  id: string;
+  code: string;
+  client: { id: string; name: string };
+  legalCase: { id: string; code: string } | null;
+  recipient: { id: string; name: string; kind: string; pec: string | null; slaDays: number };
+  /** 1 = prima proposta della trattativa. */
+  seq: number;
+  parentId: string | null;
+  /** Controproposta ricevuta dal creditore. */
+  fromCreditor: boolean;
+  kind: ProposalKind;
+  totalDebt: Money;
+  amount: Money;
+  /** Stralcio % sul debito, es. "62.50". */
+  writeOffPercent: string;
+  installments: number | null;
+  installmentAmount: Money | null;
+  firstDueDate: string | null;
+  validUntil: string | null;
+  conditions: string | null;
+  status: ProposalStatus;
+  createdBy: Ref | null;
+  createdAt: string;
+  sentAt: string | null;
+  answeredAt: string | null;
+  agreedAmount: Money | null;
+  outcomeNotes: string | null;
+  document: { id: string; filename: string } | null;
+  pec: { id: string; status: string } | null;
+  positions: {
+    id: string;
+    positionNumber: string;
+    status: PositionStatus;
+    lenderName: string;
+    debtAmount: Money;
+    proposedAmount: Money | null;
+    finalAmount: Money | null;
+  }[];
+}

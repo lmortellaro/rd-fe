@@ -86,7 +86,16 @@ type Conclude = { work: LegalWorkItem; kind: 'complete' | 'cancel' };
             <strong>{{ w.title }}</strong>
             @if (w.title !== w.type.name || w.position) {
               <div class="muted small">
-                @if (w.title !== w.type.name) {<span>{{ w.type.name }}</span>}@if (w.position) {<span [class.dot]="w.title !== w.type.name"><a [routerLink]="['/posizioni', w.position.id]">{{ w.position.positionNumber }}</a></span>}
+                @if (w.title !== w.type.name) {
+                  <span>{{ w.type.name }}</span>
+                }
+                @if (w.position) {
+                  <span [class.dot]="w.title !== w.type.name"
+                    ><a [routerLink]="['/posizioni', w.position.id]">{{
+                      w.position.positionNumber
+                    }}</a></span
+                  >
+                }
               </div>
             }
             @if (w.description) {

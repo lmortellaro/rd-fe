@@ -138,6 +138,12 @@ export class PositionDetailPage {
   protected open(kind: DialogKind) {
     this.form = this.emptyForm();
     this.error.set(null);
+    // Dopo un accordo l'importo finale è quello accordato con il creditore.
+    const p = this.position();
+    if (kind === 'close' && p?.status === 'ACCORDO' && p.finalAmount) {
+      this.form.finalAmount = Number(p.finalAmount);
+      this.form.outcome = 'STRALCIATA';
+    }
     if (kind === 'agency' && this.agencies().length === 0) {
       this.lendersApi.list({ kind: 'RECUPERO_CREDITI', pageSize: 100 }).subscribe((p) => this.agencies.set(p.items));
     }
