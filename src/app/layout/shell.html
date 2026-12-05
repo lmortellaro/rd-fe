@@ -1,0 +1,67 @@
+<div class="shell" [class.collapsed]="collapsed()">
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="pi pi-wallet"></i>
+      @if (!collapsed()) {
+        <span>RD Gestionale</span>
+      }
+    </div>
+    <nav>
+      @for (section of nav(); track section.title) {
+        @if (!collapsed()) {
+          <div class="section-title">{{ section.title }}</div>
+        }
+        @for (item of section.items; track item.link) {
+          @if (item.comingSoon) {
+            <span class="nav-item disabled" [pTooltip]="collapsed() ? item.label + ' (prossimamente)' : 'Disponibile nelle prossime fasi'">
+              <i [class]="item.icon"></i>
+              @if (!collapsed()) {
+                <span>{{ item.label }}</span>
+                <small class="soon">presto</small>
+              }
+            </span>
+          } @else {
+            <a
+              class="nav-item"
+              [routerLink]="item.link"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.link === '/' }"
+              [pTooltip]="collapsed() ? item.label : undefined"
+            >
+              <i [class]="item.icon"></i>
+              @if (!collapsed()) {
+                <span>{{ item.label }}</span>
+              }
+            </a>
+          }
+        }
+      }
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <p-button
+        icon="pi pi-bars"
+        [text]="true"
+        severity="secondary"
+        (onClick)="collapsed.set(!collapsed())"
+        ariaLabel="Comprimi menu"
+      />
+      <app-global-search />
+      <div class="spacer"></div>
+      <button type="button" class="user" (click)="menu.toggle($event)">
+        <p-avatar [label]="initials()" shape="circle" />
+        <span class="user-text">
+          <strong>{{ auth.fullName() }}</strong>
+          <small>{{ auth.user()?.role?.name }} · {{ department() }}</small>
+        </span>
+        <i class="pi pi-angle-down"></i>
+      </button>
+      <p-menu #menu [model]="userMenu" [popup]="true" appendTo="body" />
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

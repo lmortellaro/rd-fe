@@ -1,0 +1,104 @@
+@if (notFound()) {
+  <div class="panel placeholder">
+    <h3>Cliente non trovato</h3>
+    <p-button label="Torna all'elenco" icon="pi pi-arrow-left" [text]="true" (onClick)="back()" />
+  </div>
+} @else if (client(); as c) {
+  <app-page-header [title]="c.displayName" [subtitle]="c.code">
+    <p-button label="Elenco" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="back()" />
+    @if (auth.can('clients.archive')) {
+      <p-button
+        [label]="c.archivedAt ? 'Ripristina' : 'Archivia'"
+        [icon]="c.archivedAt ? 'pi pi-replay' : 'pi pi-inbox'"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="toggleArchive()"
+      />
+    }
+    @if (auth.can('clients.write') && !c.archivedAt) {
+      <p-button label="Modifica" icon="pi pi-pencil" [routerLink]="['/clienti', c.id, 'modifica']" />
+    }
+  </app-page-header>
+
+  <div class="badges">
+    <p-tag [value]="c.kind === 'PF' ? 'Persona fisica' : 'Persona giuridica'" [severity]="c.kind === 'PF' ? 'info' : 'secondary'" />
+    @if (c.archivedAt) {
+      <p-tag value="Archiviato" severity="warn" />
+    }
+    <!-- Fase 7: qui il banner "Situazione pratica" (fase, reparto, semafori SLA) -->
+  </div>
+
+  <p-tabs value="anagrafica">
+    <p-tablist>
+      <p-tab value="anagrafica"><i class="pi pi-id-card"></i> Anagrafica</p-tab>
+      @for (t of upcomingTabs; track t.value) {
+        <p-tab [value]="t.value" [disabled]="true"><i [class]="t.icon"></i> {{ t.label }}</p-tab>
+      }
+      @if (auth.can('audit.read')) {
+        <p-tab value="storico"><i class="pi pi-history"></i> Storico modifiche</p-tab>
+      }
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="anagrafica">
+        <dl class="kv">
+          @if (c.kind === 'PF') {
+            <div><dt>Cognome</dt><dd>{{ c.lastName | dash }}</dd></div>
+            <div><dt>Nome</dt><dd>{{ c.firstName | dash }}</dd></div>
+            <div><dt>Codice fiscale</dt><dd class="mono">{{ c.taxCode | dash }}</dd></div>
+            <div><dt>Data di nascita</dt><dd>{{ c.birthDate ? (c.birthDate | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+            <div><dt>Luogo di nascita</dt><dd>{{ c.birthPlace | dash }}</dd></div>
+          } @else {
+            <div><dt>Ragione sociale</dt><dd>{{ c.companyName | dash }}</dd></div>
+            <div><dt>Forma giuridica</dt><dd>{{ c.legalForm | dash }}</dd></div>
+            <div><dt>Partita IVA</dt><dd class="mono">{{ c.vatNumber | dash }}</dd></div>
+            <div><dt>Codice fiscale</dt><dd class="mono">{{ c.taxCode | dash }}</dd></div>
+            <div>
+              <dt>Legale rappresentante</dt>
+              <dd>
+                @if (c.legalRepresentative; as r) {
+                  <a [routerLink]="['/clienti', r.id]">{{ r.displayName }}</a>
+                } @else { — }
+              </dd>
+            </div>
+          }
+          <div><dt>Cellulare</dt><dd>{{ c.mobile | dash }}</dd></div>
+          <div><dt>Telefono</dt><dd>{{ c.phone | dash }}</dd></div>
+          <div><dt>Email</dt><dd>{{ c.email | dash }}</dd></div>
+          <div><dt>PEC</dt><dd>{{ c.pec | dash }}</dd></div>
+          <div>
+            <dt>{{ c.kind === 'PF' ? 'Residenza' : 'Sede legale' }}</dt>
+            <dd>
+              {{ c.address | dash }}<br />
+              {{ c.zip ?? '' }} {{ c.city ?? '' }} {{ c.province ? '(' + c.province + ')' : '' }} {{ c.country }}
+            </dd>
+          </div>
+          <div><dt>Consulente</dt><dd>{{ c.owner?.name | dash }}</dd></div>
+          <div><dt>Inserito il</dt><dd>{{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Ultima modifica</dt><dd>{{ c.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+        </dl>
+        @if (c.notes) {
+          <h4>Note</h4>
+          <p style="white-space: pre-wrap">{{ c.notes }}</p>
+        }
+      </p-tabpanel>
+      @if (auth.can('audit.read')) {
+        <p-tabpanel value="storico">
+          @for (h of history(); track h.id) {
+            <div class="audit-row">
+              <small class="muted">{{ h.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+              <div>
+                <strong>{{ actionLabels[h.action] ?? h.action }}</strong>
+                <span class="muted"> · {{ h.username ?? 'sistema' }}</span>
+                @if (h.changes && h.action === 'update') {
+                  <pre>{{ json(h.changes) }}</pre>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="muted">Nessuna modifica registrata</p>
+          }
+        </p-tabpanel>
+      }
+    </p-tabpanels>
+  </p-tabs>
+}

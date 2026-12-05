@@ -1,0 +1,45 @@
+import type { Permission } from '../core/api/models';
+
+export interface NavItem {
+  label: string;
+  icon: string;
+  link: string;
+  permission?: Permission;
+  /** Voci delle fasi successive: mostrate disabilitate per dare il quadro d'insieme. */
+  comingSoon?: boolean;
+}
+
+export interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+export const NAV: NavSection[] = [
+  {
+    title: 'Operatività',
+    items: [
+      { label: 'Scrivania', icon: 'pi pi-home', link: '/' },
+      { label: 'Clienti', icon: 'pi pi-users', link: '/clienti', permission: 'clients.read' },
+      { label: 'Contratti', icon: 'pi pi-file-edit', link: '/contratti', comingSoon: true },
+      { label: 'Posizioni', icon: 'pi pi-briefcase', link: '/posizioni', comingSoon: true },
+      { label: 'Agenda', icon: 'pi pi-calendar', link: '/agenda', comingSoon: true },
+      { label: 'Posta PEC', icon: 'pi pi-envelope', link: '/pec', comingSoon: true },
+    ],
+  },
+  {
+    title: 'Anagrafiche',
+    items: [{ label: 'Finanziarie', icon: 'pi pi-building-columns', link: '/finanziarie', permission: 'lenders.read' }],
+  },
+  {
+    title: 'Analisi',
+    items: [{ label: 'Report', icon: 'pi pi-chart-bar', link: '/report', permission: 'reports.view', comingSoon: true }],
+  },
+  {
+    title: 'Amministrazione',
+    items: [
+      { label: 'Utenti', icon: 'pi pi-user-edit', link: '/admin/utenti', permission: 'users.manage' },
+      { label: 'Ruoli e permessi', icon: 'pi pi-shield', link: '/admin/ruoli', permission: 'roles.manage' },
+      { label: 'Registro attività', icon: 'pi pi-history', link: '/admin/registro', permission: 'audit.read' },
+    ],
+  },
+];

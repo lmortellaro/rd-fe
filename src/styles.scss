@@ -1,0 +1,83 @@
+@import 'primeicons/primeicons.css';
+
+:root {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--p-text-color);
+  background: var(--p-surface-50);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--p-primary-color); }
+
+/* Utility minime (niente framework CSS aggiuntivo) */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-end { justify-content: flex-end; }
+.wrap { flex-wrap: wrap; }
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 1rem; }
+.w-full { width: 100%; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 1rem; }
+.mb-3 { margin-bottom: 1rem; }
+.font-medium { font-weight: 500; }
+.muted { color: var(--p-text-muted-color); }
+.mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.9em; }
+.nowrap { white-space: nowrap; }
+.clickable { cursor: pointer; }
+
+/* Pannello bianco standard */
+.panel {
+  background: var(--p-surface-0);
+  border: 1px solid var(--p-surface-200);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+/* Griglia form a 12 colonne, responsive */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1rem 1rem;
+  .field { display: flex; flex-direction: column; gap: 0.35rem; grid-column: span 12; }
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  .span-4 { grid-column: span 4; }
+  .span-5 { grid-column: span 5; }
+  .span-6 { grid-column: span 6; }
+  .span-7 { grid-column: span 7; }
+  .span-9 { grid-column: span 9; }
+  .span-8 { grid-column: span 8; }
+  label { font-size: 0.85rem; font-weight: 500; }
+  .error { color: var(--p-red-600); font-size: 0.8rem; }
+}
+@media (max-width: 900px) {
+  .form-grid > .field { grid-column: span 12 !important; }
+}
+.form-section-title {
+  grid-column: span 12;
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-text-muted-color);
+}
+
+/* Coppie etichetta/valore nelle schede di dettaglio */
+.kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem 1.5rem;
+  dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--p-text-muted-color); }
+  dd { margin: 0.15rem 0 0; font-weight: 500; word-break: break-word; }
+}
+
+/* Controlli PrimeNG a tutta larghezza nelle griglie dei form */
+.form-grid .field {
+  .p-select, .p-multiselect, .p-datepicker, .p-inputnumber, .p-autocomplete, .p-password { width: 100%; }
+}
+p-message { display: block; }

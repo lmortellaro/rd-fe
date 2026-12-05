@@ -1,0 +1,133 @@
+<app-page-header [title]="isEdit() ? 'Modifica cliente' : 'Nuovo cliente'">
+  <p-button label="Annulla" severity="secondary" [text]="true" (onClick)="cancel()" />
+  <p-button label="Salva" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+</app-page-header>
+
+<form class="panel" [formGroup]="form" (ngSubmit)="save()">
+  @if (error()) {
+    <p-message severity="error" class="mb-3">{{ error() }}</p-message>
+  }
+
+  <div class="form-grid">
+    <div class="field">
+      <p-selectbutton formControlName="kind" [options]="kindOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" />
+    </div>
+
+    @if (kind() === 'PF') {
+      <div class="form-section-title">Dati anagrafici</div>
+      <div class="field span-4">
+        <label for="lastName">Cognome *</label>
+        <input pInputText id="lastName" formControlName="lastName" />
+        @if (invalid('lastName')) { <span class="error">Obbligatorio</span> }
+      </div>
+      <div class="field span-4">
+        <label for="firstName">Nome *</label>
+        <input pInputText id="firstName" formControlName="firstName" />
+        @if (invalid('firstName')) { <span class="error">Obbligatorio</span> }
+      </div>
+      <div class="field span-4">
+        <label for="taxCode">Codice fiscale</label>
+        <input pInputText id="taxCode" formControlName="taxCode" class="mono" style="text-transform: uppercase" maxlength="16" />
+        @if (invalid('taxCode')) { <span class="error">16 caratteri alfanumerici</span> }
+      </div>
+      <div class="field span-3">
+        <label for="birthDate">Data di nascita</label>
+        <p-datepicker inputId="birthDate" formControlName="birthDate" dateFormat="dd/mm/yy" [showIcon]="true" [maxDate]="today" appendTo="body" />
+      </div>
+      <div class="field span-5">
+        <label for="birthPlace">Luogo di nascita</label>
+        <input pInputText id="birthPlace" formControlName="birthPlace" />
+      </div>
+      <div class="field span-4">
+        <label for="gender">Sesso</label>
+        <p-select inputId="gender" formControlName="gender" [options]="genderOptions" optionLabel="label" optionValue="value" [showClear]="true" placeholder="—" />
+      </div>
+    } @else {
+      <div class="form-section-title">Dati societari</div>
+      <div class="field span-8">
+        <label for="companyName">Ragione sociale *</label>
+        <input pInputText id="companyName" formControlName="companyName" />
+        @if (invalid('companyName')) { <span class="error">Obbligatoria</span> }
+      </div>
+      <div class="field span-4">
+        <label for="legalForm">Forma giuridica</label>
+        <input pInputText id="legalForm" formControlName="legalForm" placeholder="Srl, Spa, Snc…" />
+      </div>
+      <div class="field span-4">
+        <label for="vatNumber">Partita IVA</label>
+        <input pInputText id="vatNumber" formControlName="vatNumber" class="mono" maxlength="11" />
+        @if (invalid('vatNumber')) { <span class="error">11 cifre</span> }
+      </div>
+      <div class="field span-4">
+        <label for="taxCodePg">Codice fiscale</label>
+        <input pInputText id="taxCodePg" formControlName="taxCode" class="mono" style="text-transform: uppercase" maxlength="16" />
+        @if (invalid('taxCode')) { <span class="error">11 cifre o 16 caratteri</span> }
+      </div>
+      <div class="field span-4">
+        <label for="rep">Legale rappresentante</label>
+        <p-autocomplete
+          inputId="rep"
+          formControlName="legalRepresentative"
+          [suggestions]="repSuggestions()"
+          (completeMethod)="searchRep($event)"
+          optionLabel="displayName"
+          [minQueryLength]="2"
+          [showClear]="true"
+          placeholder="Cerca persona fisica in anagrafica"
+      [fluid]="true"
+          appendTo="body"
+        />
+      </div>
+    }
+
+    <div class="form-section-title">Contatti</div>
+    <div class="field span-3">
+      <label for="mobile">Cellulare</label>
+      <input pInputText id="mobile" formControlName="mobile" />
+      <small class="muted">Usato per la firma OTP</small>
+    </div>
+    <div class="field span-3">
+      <label for="phone">Telefono</label>
+      <input pInputText id="phone" formControlName="phone" />
+    </div>
+    <div class="field span-3">
+      <label for="email">Email</label>
+      <input pInputText id="email" formControlName="email" type="email" />
+      @if (invalid('email')) { <span class="error">Email non valida</span> }
+    </div>
+    <div class="field span-3">
+      <label for="pec">PEC</label>
+      <input pInputText id="pec" formControlName="pec" type="email" />
+      @if (invalid('pec')) { <span class="error">PEC non valida</span> }
+    </div>
+
+    <div class="form-section-title">{{ kind() === 'PF' ? 'Residenza' : 'Sede legale' }}</div>
+    <div class="field span-6">
+      <label for="address">Indirizzo</label>
+      <input pInputText id="address" formControlName="address" />
+    </div>
+    <div class="field span-2">
+      <label for="zip">CAP</label>
+      <input pInputText id="zip" formControlName="zip" maxlength="10" />
+    </div>
+    <div class="field span-2">
+      <label for="city">Città</label>
+      <input pInputText id="city" formControlName="city" />
+    </div>
+    <div class="field span-2">
+      <label for="province">Prov.</label>
+      <input pInputText id="province" formControlName="province" maxlength="2" style="text-transform: uppercase" />
+    </div>
+
+    <div class="form-section-title">Gestione</div>
+    <div class="field span-4">
+      <label for="owner">Consulente di riferimento</label>
+      <p-select inputId="owner" formControlName="ownerUserId" [options]="owners()" optionLabel="label" optionValue="id" [filter]="true" [showClear]="true" placeholder="—" appendTo="body" />
+    </div>
+    <div class="field">
+      <label for="notes">Note</label>
+      <textarea pTextarea id="notes" formControlName="notes" rows="4"></textarea>
+    </div>
+  </div>
+  <button type="submit" hidden></button>
+</form>

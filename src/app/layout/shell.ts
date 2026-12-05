@@ -1,0 +1,44 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Avatar } from 'primeng/avatar';
+import { Button } from 'primeng/button';
+import { Menu } from 'primeng/menu';
+import { Tooltip } from 'primeng/tooltip';
+import type { MenuItem } from 'primeng/api';
+import { DEPARTMENT_LABELS } from '../core/api/labels';
+import { AuthService } from '../core/auth/auth.service';
+import { GlobalSearch } from './global-search';
+import { NAV } from './nav';
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Button, Menu, Tooltip, GlobalSearch],
+  templateUrl: './shell.html',
+  styleUrl: './shell.scss',
+})
+export class Shell {
+  protected readonly auth = inject(AuthService);
+  protected readonly collapsed = signal(false);
+
+  protected readonly nav = computed(() => {
+    this.auth.user(); // ricalcola al cambio utente
+    return NAV.map((s) => ({
+      ...s,
+      items: s.items.filter((i) => !i.permission || this.auth.can(i.permission)),
+    })).filter((s) => s.items.length > 0);
+  });
+
+  protected readonly initials = computed(() => {
+    const u = this.auth.user();
+    return u ? `${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`.toUpperCase() : '';
+  });
+
+  protected readonly department = computed(() => {
+    const u = this.auth.user();
+    return u ? DEPARTMENT_LABELS[u.department] : '';
+  });
+
+  protected readonly userMenu: MenuItem[] = [
+    { label: 'Esci', icon: 'pi pi-sign-out', command: () => void this.auth.signOut() },
+  ];
+}

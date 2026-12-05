@@ -1,0 +1,83 @@
+<app-page-header title="Finanziarie" subtitle="Finanziarie, banche, società di recupero crediti e sistemi di informazione creditizia">
+  @if (auth.can('lenders.write')) {
+    <p-button label="Nuova" icon="pi pi-plus" (onClick)="openNew()" />
+  }
+</app-page-header>
+
+<div class="panel">
+  <div class="filters">
+    <p-iconfield class="search">
+      <p-inputicon class="pi pi-search" />
+      <input pInputText type="search" class="w-full" placeholder="Cerca per nome" (input)="search$.next($any($event.target).value)" />
+    </p-iconfield>
+    <p-select
+      [options]="kindOptions" optionLabel="label" optionValue="value" placeholder="Tutti i tipi" [showClear]="true"
+      [ngModel]="query().kind ?? null" (ngModelChange)="patch({ kind: $event ?? undefined, page: 1 })"
+    />
+    <label class="flex items-center gap-2 nowrap">
+      <p-toggleswitch [ngModel]="query().archived ?? false" (ngModelChange)="patch({ archived: $event, page: 1 })" /> Archiviate
+    </label>
+  </div>
+
+  <p-table
+    [value]="rows()" [lazy]="true" (onLazyLoad)="onLazy($event)" [paginator]="true" [rows]="25"
+    [totalRecords]="total()" [loading]="loading()" [rowHover]="true" dataKey="id" class="mt-3"
+    currentPageReportTemplate="{first}–{last} di {totalRecords}" [showCurrentPageReport]="true"
+  >
+    <ng-template #header>
+      <tr><th>Nome</th><th>Tipo</th><th>PEC</th><th>Telefono</th><th>Città</th><th style="width: 9rem">SLA risposta</th></tr>
+    </ng-template>
+    <ng-template #body let-l>
+      <tr class="clickable" (click)="openEdit(l)">
+        <td class="font-medium">{{ l.name }}</td>
+        <td><p-tag [value]="kindLabels[l.kind]" [severity]="$any(kindSeverity[l.kind])" /></td>
+        <td>{{ l.pec ?? '—' }}</td>
+        <td>{{ l.phone ?? '—' }}</td>
+        <td>{{ l.city ?? '—' }}</td>
+        <td>{{ l.slaDays }} giorni</td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage><tr><td colspan="6" class="muted">Nessuna finanziaria</td></tr></ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [header]="editing() ? editing()!.name : 'Nuova finanziaria'" [visible]="dialogOpen()" (visibleChange)="dialogOpen.set($event)"
+  [modal]="true" [style]="{ width: 'min(820px, 95vw)' }" [draggable]="false"
+>
+  @if (error()) { <p-message severity="error" class="mb-3">{{ error() }}</p-message> }
+  <form [formGroup]="form" class="form-grid" (ngSubmit)="save()">
+    <div class="field span-8"><label>Nome *</label><input pInputText formControlName="name" /></div>
+    <div class="field span-4">
+      <label>Tipo *</label>
+      <p-select formControlName="kind" [options]="kindOptions" optionLabel="label" optionValue="value" appendTo="body" />
+    </div>
+    <div class="field span-4"><label>Partita IVA</label><input pInputText formControlName="vatNumber" class="mono" maxlength="11" /></div>
+    <div class="field span-4"><label>Codice fiscale</label><input pInputText formControlName="taxCode" class="mono" /></div>
+    <div class="field span-4">
+      <label>Giorni attesi per risposta PEC *</label>
+      <p-inputnumber formControlName="slaDays" [min]="1" [max]="365" [showButtons]="true" suffix=" gg" />
+    </div>
+    <div class="field span-4"><label>PEC</label><input pInputText formControlName="pec" type="email" /></div>
+    <div class="field span-4"><label>Email</label><input pInputText formControlName="email" type="email" /></div>
+    <div class="field span-4"><label>Telefono</label><input pInputText formControlName="phone" /></div>
+    <div class="field span-6"><label>Indirizzo</label><input pInputText formControlName="address" /></div>
+    <div class="field span-2"><label>CAP</label><input pInputText formControlName="zip" /></div>
+    <div class="field span-2"><label>Città</label><input pInputText formControlName="city" /></div>
+    <div class="field span-2"><label>Prov.</label><input pInputText formControlName="province" maxlength="2" /></div>
+    <div class="field"><label>Note</label><textarea pTextarea formControlName="notes" rows="3"></textarea></div>
+    <button type="submit" hidden></button>
+  </form>
+  <ng-template #footer>
+    @if (editing() && auth.can('lenders.write')) {
+      <p-button
+        [label]="editing()!.archivedAt ? 'Ripristina' : 'Archivia'" severity="secondary" [text]="true"
+        (onClick)="toggleArchive(editing()!)"
+      />
+    }
+    <p-button label="Chiudi" severity="secondary" [text]="true" (onClick)="dialogOpen.set(false)" />
+    @if (auth.can('lenders.write')) {
+      <p-button label="Salva" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+    }
+  </ng-template>
+</p-dialog>
