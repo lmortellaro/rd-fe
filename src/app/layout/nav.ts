@@ -52,7 +52,7 @@ export const NAV: NavSection[] = [
   },
   {
     title: 'Analisi',
-    items: [{ label: 'Report', icon: 'pi pi-chart-bar', link: '/report', permission: 'reports.view', comingSoon: true }],
+    items: [{ label: 'Report', icon: 'pi pi-chart-bar', link: '/report', permission: 'reports.view' }],
   },
   {
     title: 'Amministrazione',

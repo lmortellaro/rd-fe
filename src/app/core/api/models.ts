@@ -27,6 +27,12 @@ export type Permission =
   | 'contracts.withdraw'
   // Fase 10
   | 'contracts.close'
+  | 'reports.view.pipeline'
+  | 'reports.view.pec_sla'
+  | 'reports.view.proposals'
+  | 'reports.view.savings'
+  | 'reports.view.productivity'
+  | 'reports.view.payments'
   // Anagrafiche: posizioni per creditore / società di recupero
   | 'positions.export'
   // Fase 4
@@ -1321,4 +1327,27 @@ export interface ClosureSummary {
   activities: { name: string; count: number; minutes: number }[];
   legalWorks: { title: string; type: string; completedAt: string | null; outcome: string | null }[];
   fees: { total: Money; paid: Money; residual: Money };
+}
+
+// Fase 10b: reportistica
+export type ReportKey = 'pipeline' | 'pec_sla' | 'proposals' | 'savings' | 'productivity' | 'payments';
+export type ReportColumnKind = 'text' | 'int' | 'money' | 'percent' | 'date' | 'minutes';
+export type ReportCell = string | number | null;
+
+export interface ReportInfo {
+  key: ReportKey;
+  title: string;
+  description: string;
+  usesPeriod: boolean;
+  area: string;
+}
+
+export interface ReportResult extends ReportInfo {
+  period: { from: string; to: string } | null;
+  generatedAt: string;
+  kpis: { label: string; value: ReportCell; kind: ReportColumnKind; hint?: string }[];
+  columns: { key: string; label: string; kind: ReportColumnKind }[];
+  rows: Record<string, ReportCell>[];
+  totals: Record<string, ReportCell> | null;
+  chart: { label: string; value: string } | null;
 }

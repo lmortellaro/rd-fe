@@ -62,6 +62,12 @@ export const routes: Routes = [
         title: 'Agenda',
       },
       {
+        path: 'report',
+        canActivate: [permissionGuard('reports.view')],
+        loadComponent: () => import('./features/reports/reports.page').then((m) => m.ReportsPage),
+        title: 'Report',
+      },
+      {
         path: 'pec',
         canActivate: [permissionGuard('pec.read')],
         loadComponent: () => import('./features/pec/pec.page').then((m) => m.PecPage),
