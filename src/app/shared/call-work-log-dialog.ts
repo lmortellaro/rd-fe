@@ -10,8 +10,7 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ClientsApi } from '../core/api/clients.api';
-import type { ActivityType, ClientListItem, PositionListItem } from '../core/api/models';
-import { PositionsApi } from '../core/api/positions.api';
+import type { ActivityType, ClientListItem } from '../core/api/models';
 import { TelephonyApi } from '../core/api/telephony.api';
 import { WorkLogsApi } from '../core/api/work-logs.api';
 import { WorkTimerService } from '../core/api/work-timer.service';
@@ -23,8 +22,9 @@ type ClientRef = { id: string; name: string; code: string };
 
 /**
  * A fine chiamata (D37): lavorazione già compilata con cliente, tipo "Telefonata", inizio e durata.
- * Resta da scegliere, se serve, la posizione e da scrivere cosa si è fatto. Se il numero non era di un
- * cliente noto, si cerca il cliente qui. Salvata, la lavorazione resta collegata alla chiamata.
+ * Va sempre sul cliente, non su una posizione: una telefonata riguarda il cliente, che può avere più
+ * contratti e posizioni. Resta da scrivere cosa si è fatto; se il numero non era di un cliente noto, si cerca
+ * il cliente qui. Salvata, la lavorazione resta collegata alla chiamata.
  */
 @Component({
   selector: 'app-call-work-log-dialog',
@@ -52,10 +52,6 @@ type ClientRef = { id: string; name: string; code: string };
               </p-autocomplete>
               <small class="muted">Il numero non è di un cliente in anagrafica: scegli di chi era la telefonata.</small>
             }
-          </div>
-          <div class="field">
-            <label for="cw-pos">Posizione</label>
-            <p-select inputId="cw-pos" [options]="positions()" [(ngModel)]="positionId" optionLabel="label" optionValue="id" [showClear]="true" placeholder="Nessuna: vale per il cliente" [fluid]="true" appendTo="body" [disabled]="!client()" />
           </div>
           <div class="field span-8">
             <label for="cw-type">Attività *</label>
@@ -88,7 +84,6 @@ export class CallWorkLogDialog {
   protected readonly phone = inject(SoftphoneService);
   private readonly auth = inject(AuthService);
   private readonly clients = inject(ClientsApi);
-  private readonly positionsApi = inject(PositionsApi);
   private readonly workLogs = inject(WorkLogsApi);
   private readonly telephony = inject(TelephonyApi);
   private readonly timer = inject(WorkTimerService);
@@ -96,12 +91,10 @@ export class CallWorkLogDialog {
 
   private readonly types = signal<ActivityType[]>([]);
   protected readonly suggestions = signal<ClientListItem[]>([]);
-  protected readonly positions = signal<{ id: string; label: string }[]>([]);
   protected readonly picked$ = signal<ClientRef | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected picked: ClientListItem | null = null;
-  protected positionId: string | null = null;
   protected typeId: string | null = null;
   protected minutes = 1;
   protected description = '';
@@ -120,10 +113,8 @@ export class CallWorkLogDialog {
       this.error.set(null);
       this.picked = null;
       this.picked$.set(null);
-      this.positionId = null;
       this.description = '';
       this.minutes = Math.max(1, Math.ceil(w.seconds / 60));
-      this.loadPositions(w.client?.id ?? null);
       const pick = (list: ActivityType[]) => {
         const code = this.phone.status()?.activityTypeCode ?? 'TELEFONATA_CLIENTE';
         this.typeId = list.find((t) => t.code === code)?.id ?? null;
@@ -148,16 +139,6 @@ export class CallWorkLogDialog {
   protected clientChanged() {
     const c = this.picked;
     this.picked$.set(c ? { id: c.id, name: c.displayName, code: c.code } : null);
-    this.positionId = null;
-    this.loadPositions(c?.id ?? null);
-  }
-
-  private loadPositions(clientId: string | null) {
-    this.positions.set([]);
-    if (!clientId || !this.auth.can('positions.read')) return;
-    this.positionsApi.list({ clientId, pageSize: 100 }).subscribe((p) =>
-      this.positions.set(p.items.map((x: PositionListItem) => ({ id: x.id, label: `${x.code} · ${x.lender.name} · ${x.positionNumber}` }))),
-    );
   }
 
   protected save() {
@@ -169,7 +150,6 @@ export class CallWorkLogDialog {
     this.workLogs
       .create({
         clientId: client.id,
-        ...(this.positionId ? { positionId: this.positionId } : {}),
         activityTypeId: this.typeId,
         description: this.description.trim() || null,
         startedAt: w.startedAt.toISOString(),
