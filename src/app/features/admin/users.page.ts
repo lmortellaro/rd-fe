@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
@@ -24,11 +24,13 @@ const PASSWORD = [Validators.required, Validators.minLength(10), Validators.patt
   selector: 'app-users',
   imports: [FormsModule, ReactiveFormsModule, DatePipe, PageHeader, TableModule, Button, Dialog, InputText, Password, Select, Tag, ToggleSwitch, Message],
   templateUrl: './users.page.html',
+  styles: `.mfa-on { color: var(--p-green-600); margin-right: 0.25rem; }`,
 })
 export class UsersPage {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(AdminApi);
   private readonly messages = inject(MessageService);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly deptLabels: Record<string, string> = DEPARTMENT_LABELS;
   protected readonly deptOptions = toOptions(DEPARTMENT_LABELS);
@@ -135,6 +137,29 @@ export class UsersPage {
         this.messages.add({ severity: 'success', summary: 'Password reimpostata', detail: 'Le sessioni attive dell’utente sono state chiuse' });
       },
       error: (e) => this.messages.add({ severity: 'error', summary: 'Errore', detail: apiErrorMessage(e) }),
+    });
+  }
+
+  /** Telefono perso: toglie i due fattori all'utente e chiude le sue sessioni. */
+  protected resetMfa() {
+    const u = this.editing();
+    if (!u) return;
+    this.confirmation.confirm({
+      header: 'Azzerare l’accesso a due fattori?',
+      message: `${u.firstName} ${u.lastName} potrà accedere con la sola password e, se il ruolo lo richiede, dovrà configurare di nuovo l’app. Le sue sessioni attive vengono chiuse.`,
+      acceptLabel: 'Azzera',
+      rejectLabel: 'Annulla',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', text: true },
+      accept: () =>
+        this.api.resetUserMfa(u.id).subscribe({
+          next: () => {
+            this.dialogOpen.set(false);
+            this.messages.add({ severity: 'success', summary: 'Due fattori azzerati', detail: 'Le sessioni attive dell’utente sono state chiuse' });
+            this.load();
+          },
+          error: (e) => this.messages.add({ severity: 'error', summary: 'Errore', detail: apiErrorMessage(e) }),
+        }),
     });
   }
 }

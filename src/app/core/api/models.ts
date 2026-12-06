@@ -83,6 +83,17 @@ export interface AuthUser {
   department: Department;
   role: { id: string; code: string; name: string };
   permissions: Permission[];
+  /** Fase 11a (D34): accesso a due fattori attivo. */
+  mfaEnabled?: boolean;
+  /** Il ruolo richiede i due fattori e l'utente non li ha ancora configurati. */
+  mfaSetupRequired?: boolean;
+}
+
+/** Stato dell'accesso a due fattori dell'utente collegato. */
+export interface MfaStatus {
+  enabled: boolean;
+  required: boolean;
+  recoveryCodesLeft: number;
 }
 
 export interface User {
@@ -96,6 +107,7 @@ export interface User {
   active: boolean;
   lastLoginAt: string | null;
   createdAt: string;
+  mfaEnabled?: boolean;
 }
 
 export interface UserOption {
@@ -113,6 +125,8 @@ export interface Role {
   permissions: Permission[];
   system: boolean;
   usersCount: number;
+  /** Accesso a due fattori obbligatorio per gli utenti del ruolo. */
+  mfaRequired?: boolean;
 }
 
 export type ClientKind = 'PF' | 'PG';

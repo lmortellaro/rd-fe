@@ -23,8 +23,14 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
+      {
+        path: 'sicurezza',
+        loadComponent: () => import('./features/account/security.page').then((m) => m.SecurityPage),
+        title: 'Sicurezza dell’accesso',
+      },
       {
         path: '',
         loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),

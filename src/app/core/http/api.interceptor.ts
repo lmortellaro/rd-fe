@@ -18,11 +18,17 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req.clone({ withCredentials: true })).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
-        const isAuthCall = req.url.includes('/auth/me') || req.url.includes('/auth/sign-in');
+        const isAuthCall = req.url.includes('/auth/me') || req.url.includes('/auth/sign-in') || req.url.includes('/auth/mfa/verify');
+        const code = (error.error as { errorCode?: string } | null)?.errorCode;
         if (error.status === 401 && !isAuthCall) {
           auth.clear();
           messages.add({ severity: 'warn', summary: 'Sessione scaduta', detail: 'Accedi di nuovo' });
           void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+        } else if (error.status === 403 && code === 'mfa_setup_required') {
+          // Il ruolo richiede i due fattori (D34): prima la configurazione.
+          void router.navigate(['/sicurezza']);
+        } else if (error.status === 401 && code === 'mfa_required') {
+          // Accade solo per una sessione rimasta "in attesa": il resto lo gestisce il login.
         } else if (error.status === 403) {
           messages.add({ severity: 'error', summary: 'Operazione non consentita', detail: 'Il tuo ruolo non ha i permessi necessari' });
         } else if (error.status === 0 || error.status >= 500) {

@@ -35,13 +35,29 @@ export class AuthService {
     return this._user();
   }
 
-  async signIn(username: string, password: string): Promise<AuthUser> {
-    const user = await firstValueFrom(
-      this.http.post<AuthUser>('/api/v1/auth/sign-in', { username, password }),
+  /** Primo passo dell'accesso: l'utente, oppure `mfaPending` se serve il codice dell'app (D34). */
+  async signIn(username: string, password: string): Promise<AuthUser | { mfaPending: true }> {
+    const res = await firstValueFrom(
+      this.http.post<AuthUser | { mfaPending: true }>('/api/v1/auth/sign-in', { username, password }),
     );
+    if ('mfaPending' in res && res.mfaPending) return res;
+    this._user.set(res as AuthUser);
+    this.loaded = true;
+    return res as AuthUser;
+  }
+
+  /** Secondo passo: codice a 6 cifre dell'app oppure un codice di recupero. */
+  async verifyMfa(input: { code: string } | { recoveryCode: string }): Promise<AuthUser> {
+    const user = await firstValueFrom(this.http.post<AuthUser>('/api/v1/auth/mfa/verify', input));
     this._user.set(user);
     this.loaded = true;
     return user;
+  }
+
+  /** Ricarica l'utente (dopo aver attivato o tolto i due fattori). */
+  async refresh(): Promise<AuthUser | null> {
+    this.loaded = false;
+    return this.ensureLoaded();
   }
 
   async signOut(): Promise<void> {

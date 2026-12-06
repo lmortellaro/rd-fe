@@ -19,6 +19,7 @@ export interface RolePayload {
   name?: string;
   description?: string | null;
   permissions?: Permission[];
+  mfaRequired?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -39,6 +40,10 @@ export class AdminApi {
   }
   resetPassword(id: string, password: string) {
     return this.http.put<void>(`/api/v1/users/${id}/password`, { password });
+  }
+  /** Telefono perso: toglie l'accesso a due fattori e chiude le sessioni dell'utente (D34). */
+  resetUserMfa(id: string) {
+    return this.http.delete<void>(`/api/v1/users/${id}/mfa`);
   }
 
   roles() {

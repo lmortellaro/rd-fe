@@ -72,6 +72,8 @@ export class Shell {
   });
 
   protected readonly userMenu: MenuItem[] = [
+    { label: 'Sicurezza dell’accesso', icon: 'pi pi-shield', routerLink: '/sicurezza' },
+    { separator: true },
     { label: 'Esci', icon: 'pi pi-sign-out', command: () => void this.auth.signOut() },
   ];
 }

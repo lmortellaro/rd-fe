@@ -8,7 +8,10 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   const user = await auth.ensureLoaded();
-  return user ? true : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+  if (!user) return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+  // Il ruolo richiede i due fattori e non sono ancora configurati: si può solo configurarli (D34).
+  if (user.mfaSetupRequired && !state.url.startsWith('/sicurezza')) return router.createUrlTree(['/sicurezza']);
+  return true;
 };
 
 /** Richiede un permesso: senza, torna alla home (il BE risponderebbe comunque 403). */

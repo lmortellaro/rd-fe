@@ -12,6 +12,7 @@
         <th pSortableColumn="department">Reparto <p-sorticon field="department" /></th>
         <th>Ruolo</th>
         <th>Stato</th>
+        <th>Due fattori</th>
         <th>Ultimo accesso</th>
       </tr>
     </ng-template>
@@ -22,6 +23,13 @@
         <td>{{ deptLabels[u.department] }}</td>
         <td>{{ u.role.name }}</td>
         <td><p-tag [value]="u.active ? 'Attivo' : 'Disattivato'" [severity]="u.active ? 'success' : 'secondary'" /></td>
+        <td>
+          @if (u.mfaEnabled) {
+            <i class="pi pi-shield mfa-on" title="Accesso a due fattori attivo"></i> Attivo
+          } @else {
+            <span class="muted">—</span>
+          }
+        </td>
         <td>{{ u.lastLoginAt ? (u.lastLoginAt | date: 'dd/MM/yyyy HH:mm') : 'mai' }}</td>
       </tr>
     </ng-template>
@@ -67,6 +75,9 @@
   <ng-template #footer>
     @if (editing()) {
       <p-button label="Reimposta password" icon="pi pi-key" severity="secondary" [text]="true" (onClick)="openPassword()" />
+      @if (editing()!.mfaEnabled) {
+        <p-button label="Azzera due fattori" icon="pi pi-shield" severity="secondary" [text]="true" (onClick)="resetMfa()" />
+      }
     }
     <p-button label="Annulla" severity="secondary" [text]="true" (onClick)="dialogOpen.set(false)" />
     <p-button label="Salva" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
