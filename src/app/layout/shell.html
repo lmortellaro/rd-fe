@@ -66,6 +66,7 @@
       />
       <app-global-search />
       <div class="spacer"></div>
+      <app-call-bar />
       <app-work-timer />
       <app-notification-bell />
       <button type="button" class="user" (click)="menu.toggle($event)">
@@ -81,5 +82,6 @@
     <main class="content">
       <router-outlet />
     </main>
+    <app-call-work-log-dialog />
   </div>
 </div>

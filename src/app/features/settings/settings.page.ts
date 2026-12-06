@@ -27,6 +27,8 @@ import { MailAccountDialog } from './mail-account-dialog';
 import { VatRates } from './vat-rates';
 import { EncryptionStatusPanel } from './encryption-status';
 import { TelephonyCredentials } from './telephony-credentials';
+import { TelephonySimulator } from './telephony-simulator';
+import { SoftphoneService } from '../../core/telephony/softphone.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { DEPARTMENT_LABELS } from '../../core/api/labels';
 import { WorkLogsApi } from '../../core/api/work-logs.api';
@@ -89,6 +91,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     VatRates,
     EncryptionStatusPanel,
     TelephonyCredentials,
+    TelephonySimulator,
   ],
   templateUrl: './settings.page.html',
   styles: `
@@ -123,6 +126,7 @@ export class SettingsPage {
   private readonly confirm = inject(ConfirmationService);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
+  protected readonly phone = inject(SoftphoneService);
   private readonly workLogs = inject(WorkLogsApi);
   protected readonly departmentOptions = (Object.keys(DEPARTMENT_LABELS) as Department[]).map((value) => ({ value, label: DEPARTMENT_LABELS[value] }));
   protected readonly digitOptions = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => ({ value: d, label: d }));

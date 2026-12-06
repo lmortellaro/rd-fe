@@ -292,6 +292,10 @@
               </div>
               <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'telefonia'" (onClick)="save('telefonia')" /></div>
 
+              @if (phone.status()?.mode === 'fake') {
+                <hr class="sep" />
+                <app-telephony-simulator [menu]="form['telephony.menu']" />
+              }
               <hr class="sep" />
               <app-telephony-credentials />
             </div>

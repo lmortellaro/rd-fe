@@ -38,6 +38,8 @@
               "src/styles.scss"
             ],
             "allowedCommonJsDependencies": [
+              "events",
+              "loglevel",
               "quill-delta",
               "qrcode"
             ]

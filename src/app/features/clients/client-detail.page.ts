@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
@@ -36,9 +36,10 @@ import { PositionRef } from '../../shared/position-ref';
  * Scheda cliente. Le tab Documenti/PEC/Lavorazioni si attivano nelle fasi successive:
  * la struttura resta stabile per chi la usa ogni giorno.
  */
+import { CallButton } from '../../shared/call-button';
 @Component({
   selector: 'app-client-detail',
-  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog],
+  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog, CallButton],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
@@ -65,6 +66,11 @@ export class ClientDetailPage {
   private readonly messages = inject(MessageService);
 
   protected readonly client = signal<ClientDetail | null>(null);
+  /** Per il telefono: chi si chiama (la barra di chiamata mostra il nome e linka la scheda). */
+  protected readonly callee = computed(() => {
+    const c = this.client();
+    return c ? { id: c.id, name: c.displayName, code: c.code } : null;
+  });
   protected readonly notFound = signal(false);
   protected readonly anonymizing = signal(false);
   protected readonly history = signal<AuditItem[]>([]);

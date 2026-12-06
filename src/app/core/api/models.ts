@@ -1486,6 +1486,9 @@ export interface TelephonyConfigUpdate {
 
 export interface TelephonyStatus {
   ready: boolean;
+  /** `fake`: centralino simulato (sviluppo). */
+  mode?: 'twilio' | 'fake';
+  activityTypeCode?: string;
   enabled: boolean;
   configured: boolean;
   phoneNumber: string;
@@ -1497,4 +1500,33 @@ export interface VoiceToken {
   token: string;
   identity: string;
   expiresInSeconds: number;
+}
+
+export type CallDirection = 'INBOUND' | 'OUTBOUND';
+export type CallStatus = 'IVR' | 'RINGING' | 'IN_PROGRESS' | 'COMPLETED' | 'NO_ANSWER' | 'ABANDONED' | 'BUSY' | 'FAILED';
+
+export interface CallSummary {
+  id: string;
+  callSid: string;
+  direction: CallDirection;
+  status: CallStatus;
+  externalNumber: string;
+  client: { id: string; name: string; code: string } | null;
+  department: Department | null;
+  user: { id: string; name: string } | null;
+  startedAt: string;
+  answeredAt: string | null;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  agendaTaskId: string | null;
+  workLogId: string | null;
+}
+
+export interface FakeCallState {
+  callId: string;
+  callSid: string;
+  direction: CallDirection;
+  state: 'ringing' | 'active';
+  from: string;
+  ringing: number;
 }

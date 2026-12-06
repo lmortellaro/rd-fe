@@ -6,6 +6,9 @@
 } @else if (client(); as c) {
   <app-page-header [title]="c.displayName" [subtitle]="c.code">
     <p-button label="Elenco" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="back()" />
+    @if (!c.anonymizedAt) {
+      <app-call-button [number]="c.mobile || c.phone" [client]="callee()" label="Chiama" />
+    }
     @if (auth.can('gdpr.manage') && !c.anonymizedAt) {
       <p-button label="Anonimizza" icon="pi pi-eraser" severity="danger" [text]="true" (onClick)="anonymizing.set(true)" />
     }
@@ -84,8 +87,8 @@
               </dd>
             </div>
           }
-          <div><dt>Cellulare</dt><dd>{{ c.mobile | dash }}</dd></div>
-          <div><dt>Telefono</dt><dd>{{ c.phone | dash }}</dd></div>
+          <div><dt>Cellulare</dt><dd>{{ c.mobile | dash }} <app-call-button [number]="c.mobile" [client]="callee()" /></dd></div>
+          <div><dt>Telefono</dt><dd>{{ c.phone | dash }} <app-call-button [number]="c.phone" [client]="callee()" /></dd></div>
           <div><dt>Email</dt><dd>{{ c.email | dash }}</dd></div>
           <div><dt>PEC</dt><dd>{{ c.pec | dash }}</dd></div>
           <div>

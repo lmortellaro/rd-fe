@@ -14,18 +14,22 @@ import { AgendaCountersService } from '../core/api/agenda-counters.service';
 import { GlobalSearch } from './global-search';
 import { WorkTimer } from './work-timer';
 import { NotificationBell } from './notification-bell';
+import { CallBar } from './call-bar';
+import { CallWorkLogDialog } from '../shared/call-work-log-dialog';
+import { SoftphoneService } from '../core/telephony/softphone.service';
 import { NotificationsService } from '../core/notifications/notifications.service';
 import { NAV } from './nav';
 import { BRAND } from '../core/theme/brand';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Badge, Button, Menu, Tooltip, GlobalSearch, WorkTimer, NotificationBell],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, Badge, Button, Menu, Tooltip, GlobalSearch, WorkTimer, NotificationBell, CallBar, CallWorkLogDialog],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
+  private readonly phone = inject(SoftphoneService);
   protected readonly brand = BRAND;
   protected readonly collapsed = signal(false);
   private readonly pec = inject(PecSummaryService);
@@ -50,7 +54,13 @@ export class Shell {
     this.agendaCounters.start();
     const notifications = inject(NotificationsService);
     notifications.start();
-    inject(DestroyRef).onDestroy(() => notifications.stop());
+    // Telefono: collegato per tutta la sessione, la chiamata continua mentre si naviga (D37).
+    const phone = this.phone;
+    void phone.start();
+    inject(DestroyRef).onDestroy(() => {
+      notifications.stop();
+      void phone.stop();
+    });
   }
 
   protected readonly nav = computed(() => {
@@ -74,6 +84,6 @@ export class Shell {
   protected readonly userMenu: MenuItem[] = [
     { label: 'Sicurezza dell’accesso', icon: 'pi pi-shield', routerLink: '/sicurezza' },
     { separator: true },
-    { label: 'Esci', icon: 'pi pi-sign-out', command: () => void this.auth.signOut() },
+    { label: 'Esci', icon: 'pi pi-sign-out', command: () => void this.phone.stop().then(() => this.auth.signOut()) },
   ];
 }
