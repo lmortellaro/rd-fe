@@ -12,6 +12,7 @@
       <p-tab value="documenti"><i class="pi pi-folder-open"></i> Documenti</p-tab>
       <p-tab value="lavorazioni"><i class="pi pi-stopwatch"></i> Lavorazioni</p-tab>
       <p-tab value="pagamenti"><i class="pi pi-wallet"></i> Pagamenti</p-tab>
+      <p-tab value="iva"><i class="pi pi-percentage"></i> Aliquote IVA</p-tab>
       <p-tab value="pec"><i class="pi pi-clock"></i> Tempi di risposta</p-tab>
       <p-tab value="azienda"><i class="pi pi-building"></i> Dati societari</p-tab>
     </p-tablist>
@@ -89,6 +90,12 @@
           <app-activity-catalog />
           <h3 class="cat-title">Lavorazioni legali</h3>
           <app-legal-work-type-catalog />
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="iva">
+        @if (current() === 'iva') {
+          <app-vat-rates />
         }
       </p-tabpanel>
 

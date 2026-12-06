@@ -25,6 +25,8 @@ const ICONS: Record<ReportKey, string> = {
   savings: 'pi pi-percentage',
   productivity: 'pi pi-users',
   payments: 'pi pi-wallet',
+  revenue: 'pi pi-chart-line',
+  collections: 'pi pi-euro',
 };
 const NUMERIC: ReportColumnKind[] = ['int', 'money', 'percent', 'minutes'];
 

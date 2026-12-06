@@ -24,11 +24,12 @@ import { DocumentCatalog } from './document-catalog';
 import { ActivityCatalog } from './activity-catalog';
 import { LegalWorkTypeCatalog } from './legal-work-type-catalog';
 import { MailAccountDialog } from './mail-account-dialog';
+import { VatRates } from './vat-rates';
 
-export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni';
+export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni' | 'iva';
 
 /** Chiavi salvate da ciascuna sezione (ogni sezione ha il suo "Salva"). */
-const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni'>, SettingKey[]> = {
+const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni' | 'iva'>, SettingKey[]> = {
   contratti: ['contracts.withdrawal_days', 'documents.upload_link_days'],
   pagamenti: [
     'payments.grace_days',
@@ -69,6 +70,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     DocumentCatalog,
     ActivityCatalog,
     LegalWorkTypeCatalog,
+    VatRates,
   ],
   templateUrl: './settings.page.html',
   styles: `
@@ -143,7 +145,7 @@ export class SettingsPage {
     });
   }
 
-  protected save(section: Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni'>) {
+  protected save(section: Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni' | 'iva'>) {
     this.error.set(null);
     const body = Object.fromEntries(SECTION_KEYS[section].map((k) => [k, this.form[k]])) as Partial<SettingValues>;
     this.saving.set(section);

@@ -1330,7 +1330,7 @@ export interface ClosureSummary {
 }
 
 // Fase 10b: reportistica
-export type ReportKey = 'pipeline' | 'pec_sla' | 'proposals' | 'savings' | 'productivity' | 'payments';
+export type ReportKey = 'pipeline' | 'pec_sla' | 'proposals' | 'savings' | 'productivity' | 'payments' | 'revenue' | 'collections';
 export type ReportColumnKind = 'text' | 'int' | 'money' | 'percent' | 'date' | 'minutes';
 export type ReportCell = string | number | null;
 
@@ -1350,4 +1350,16 @@ export interface ReportResult extends ReportInfo {
   rows: Record<string, ReportCell>[];
   totals: Record<string, ReportCell> | null;
   chart: { label: string; value: string } | null;
+}
+
+/** Aliquota IVA storicizzata (D32): vale da `validFrom` fino alla successiva. */
+export interface VatRate {
+  id: string;
+  rate: string;
+  validFrom: string;
+  notes: string | null;
+  createdAt: string;
+  createdBy: string | null;
+  current: boolean;
+  deletable: boolean;
 }
