@@ -63,6 +63,7 @@ export const NAV: NavSection[] = [
       { label: 'Modelli documento', icon: 'pi pi-file-edit', link: '/admin/modelli', permission: 'templates.manage' },
       { label: 'Automazioni PEC', icon: 'pi pi-bolt', link: '/admin/automazioni-pec', permission: 'pec.automations' },
       { label: 'Registro attività', icon: 'pi pi-history', link: '/admin/registro', permission: 'audit.read' },
+      { label: 'Conservazione dati', icon: 'pi pi-eraser', link: '/admin/conservazione', permission: 'gdpr.manage' },
       { label: 'Impostazioni', icon: 'pi pi-cog', link: '/admin/impostazioni', permission: 'settings.manage' },
     ],
   },

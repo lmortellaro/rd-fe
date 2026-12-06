@@ -27,7 +27,7 @@ import { MailAccountDialog } from './mail-account-dialog';
 import { VatRates } from './vat-rates';
 import { EncryptionStatusPanel } from './encryption-status';
 
-export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni' | 'iva' | 'cifratura';
+export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni' | 'iva' | 'cifratura' | 'conservazione';
 
 /** Chiavi salvate da ciascuna sezione (ogni sezione ha il suo "Salva"). */
 const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni' | 'iva' | 'cifratura'>, SettingKey[]> = {
@@ -41,6 +41,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     'payments.daily_job_time',
   ],
   pec: ['pec.default_sla_days'],
+  conservazione: ['retention.client_years', 'retention.prospect_months', 'retention.technical_days'],
   azienda: ['company.name', 'company.vat_number', 'company.address', 'company.email', 'company.phone', 'company.iban', 'company.email_signature'],
 };
 

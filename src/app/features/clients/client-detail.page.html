@@ -6,7 +6,10 @@
 } @else if (client(); as c) {
   <app-page-header [title]="c.displayName" [subtitle]="c.code">
     <p-button label="Elenco" icon="pi pi-arrow-left" severity="secondary" [text]="true" (onClick)="back()" />
-    @if (auth.can('clients.archive')) {
+    @if (auth.can('gdpr.manage') && !c.anonymizedAt) {
+      <p-button label="Anonimizza" icon="pi pi-eraser" severity="danger" [text]="true" (onClick)="anonymizing.set(true)" />
+    }
+    @if (auth.can('clients.archive') && !c.anonymizedAt) {
       <p-button
         [label]="c.archivedAt ? 'Ripristina' : 'Archivia'"
         [icon]="c.archivedAt ? 'pi pi-replay' : 'pi pi-inbox'"
@@ -15,17 +18,22 @@
         (onClick)="toggleArchive()"
       />
     }
-    @if (auth.can('clients.write') && !c.archivedAt) {
+    @if (auth.can('clients.write') && !c.archivedAt && !c.anonymizedAt) {
       <p-button label="Modifica" icon="pi pi-pencil" [routerLink]="['/clienti', c.id, 'modifica']" />
     }
   </app-page-header>
 
   <div class="badges">
     <p-tag [value]="c.kind === 'PF' ? 'Persona fisica' : 'Persona giuridica'" [severity]="c.kind === 'PF' ? 'info' : 'secondary'" />
-    @if (c.archivedAt) {
+    @if (c.anonymizedAt) {
+      <p-tag value="Anonimizzato il {{ c.anonymizedAt | date: 'dd/MM/yyyy' }}" severity="danger" icon="pi pi-eraser" />
+    } @else if (c.archivedAt) {
       <p-tag value="Archiviato" severity="warn" />
     }
   </div>
+  @if (anonymizing()) {
+    <app-anonymize-dialog [visible]="true" (visibleChange)="!$event && anonymizing.set(false)" [clientId]="c.id" [clientCode]="c.code" [clientName]="c.displayName" (done)="reload()" />
+  }
 
   <p-tabs value="situazione">
     <p-tablist>

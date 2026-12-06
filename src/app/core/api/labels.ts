@@ -69,6 +69,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   classify: 'Smistamento',
   catalog: 'Catalogazione',
   run: 'Esecuzione manuale',
+  'mfa-enable': 'Attivazione due fattori',
+  'mfa-disable': 'Disattivazione due fattori',
+  'mfa-recovery-codes': 'Nuovi codici di recupero',
+  'reset-mfa': 'Azzeramento due fattori',
+  'rotate-keys': 'Rotazione chiave di cifratura',
+  anonymize: 'Anonimizzazione',
+  cleanup: 'Pulizia dati tecnici',
 };
 
 export const AUDIT_ENTITY_LABELS: Record<string, string> = {
@@ -84,6 +91,8 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   pec: 'PEC',
   pec_automation: 'Automazione PEC',
   document: 'Documento',
+  settings: 'Impostazioni',
+  retention: 'Conservazione dati',
 };
 
 export const PEC_AUTOMATION_TARGET_LABELS: Record<'CREDITORI_POSIZIONI' | 'TIPO_CREDITORE' | 'CREDITORE', string> = {

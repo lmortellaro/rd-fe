@@ -37,6 +37,8 @@ export type Permission =
   | 'positions.export'
   // Fase 4
   | 'settings.manage'
+  // Fase 11: conservazione dei dati (D36)
+  | 'gdpr.manage'
   | 'documents.write'
   | 'emails.send'
   | 'contracts.process'
@@ -145,6 +147,8 @@ export interface ClientListItem {
   province: string | null;
   owner: { id: string; name: string } | null;
   archivedAt: string | null;
+  /** Dati personali cancellati (D36). */
+  anonymizedAt?: string | null;
   createdAt: string;
   /** Stato pagamenti peggiore dei contratti firmati (null se nessuno). */
   paymentStatus: PaymentStatus | null;
@@ -586,6 +590,9 @@ export interface SettingValues {
   'payments.auto_resume_on_payment': boolean;
   'payments.daily_job_time': string;
   'pec.default_sla_days': number;
+  'retention.client_years': number;
+  'retention.prospect_months': number;
+  'retention.technical_days': number;
   'company.name': string;
   'company.vat_number': string;
   'company.address': string;
@@ -1408,4 +1415,32 @@ export interface EncryptionStatus {
   previousKeys: number;
   pending: { mailAccounts: number; mfa: number };
   unreadable: { mailAccounts: number; mfa: number };
+}
+
+/** Conservazione dei dati (D36). */
+export interface RetentionCandidate {
+  id: string;
+  code: string;
+  name: string;
+  everSigned: boolean;
+  referenceDate: string;
+  retainUntil: string;
+  documents: number;
+}
+
+export interface RetentionCheck {
+  clientId: string;
+  anonymized: boolean;
+  canAnonymize: boolean;
+  blockers: string[];
+  retainUntil: string | null;
+  retentionExpired: boolean;
+  documents: number;
+}
+
+export interface RetentionCleanup {
+  notifications: number;
+  emailBodies: number;
+  expiredSessions: number;
+  mfaFailures: number;
 }

@@ -148,6 +148,12 @@ export const routes: Routes = [
         title: 'Impostazioni',
       },
       {
+        path: 'admin/conservazione',
+        canActivate: [permissionGuard('gdpr.manage')],
+        loadComponent: () => import('./features/admin/retention.page').then((m) => m.RetentionPage),
+        title: 'Conservazione dei dati',
+      },
+      {
         path: 'admin/registro',
         canActivate: [permissionGuard('audit.read')],
         loadComponent: () => import('./features/admin/audit.page').then((m) => m.AuditPage),

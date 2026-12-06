@@ -15,6 +15,7 @@
       <p-tab value="iva"><i class="pi pi-percentage"></i> Aliquote IVA</p-tab>
       <p-tab value="pec"><i class="pi pi-clock"></i> Tempi di risposta</p-tab>
       <p-tab value="azienda"><i class="pi pi-building"></i> Dati societari</p-tab>
+      <p-tab value="conservazione"><i class="pi pi-history"></i> Conservazione dati</p-tab>
       <p-tab value="cifratura"><i class="pi pi-lock"></i> Cifratura</p-tab>
     </p-tablist>
     <p-tabpanels>
@@ -191,6 +192,37 @@
         </p-tabpanel>
 
         <!-- PEC -->
+        <p-tabpanel value="conservazione">
+          <div class="section">
+            <p class="muted hint">
+              Oltre questi termini i clienti compaiono in Amministrazione → Conservazione dei dati, da anonimizzare. L’anonimizzazione
+              non è mai automatica: cancella dati personali, note e file, e lascia codici, date e importi.
+            </p>
+            <div class="form-grid">
+              <div class="field span-4">
+                <label for="s-ret-years">Clienti, dalla fine dell’ultimo contratto</label>
+                <p-inputnumber inputId="s-ret-years" [(ngModel)]="form['retention.client_years']" [min]="1" [max]="30" [showButtons]="true" suffix=" anni" />
+              </div>
+              <div class="field span-8 muted hint" style="align-self: end">
+                Dieci anni coprono gli obblighi di conservazione di contratti e scritture contabili (art. 2220 c.c.) e la prescrizione ordinaria.
+              </div>
+              <div class="field span-4">
+                <label for="s-ret-prospect">Contatti senza contratto firmato</label>
+                <p-inputnumber inputId="s-ret-prospect" [(ngModel)]="form['retention.prospect_months']" [min]="1" [max]="120" [showButtons]="true" suffix=" mesi" />
+              </div>
+              <div class="field span-8 muted hint" style="align-self: end">Dall’ultima attività sul cliente o sui suoi contratti non firmati.</div>
+              <div class="field span-4">
+                <label for="s-ret-tech">Dati tecnici</label>
+                <p-inputnumber inputId="s-ret-tech" [(ngModel)]="form['retention.technical_days']" [min]="7" [max]="3650" [showButtons]="true" suffix=" giorni" />
+              </div>
+              <div class="field span-8 muted hint" style="align-self: end">
+                Notifiche lette, testi delle email inviate (resta chi, quando ed esito) e tentativi di accesso: cancellati ogni notte.
+              </div>
+            </div>
+            <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'conservazione'" (onClick)="save('conservazione')" /></div>
+          </div>
+        </p-tabpanel>
+
         <p-tabpanel value="pec">
           <div class="section">
             <div class="form-grid">

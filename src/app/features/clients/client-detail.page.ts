@@ -29,6 +29,7 @@ import { EurPipe } from '../../shared/money';
 import { PageHeader } from '../../shared/page-header';
 import { ClientDocuments } from './client-documents';
 import { ClientSituationPanel } from './client-situation';
+import { AnonymizeDialog } from './anonymize-dialog';
 import { PositionRef } from '../../shared/position-ref';
 
 /**
@@ -37,7 +38,7 @@ import { PositionRef } from '../../shared/position-ref';
  */
 @Component({
   selector: 'app-client-detail',
-  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel],
+  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
@@ -65,6 +66,7 @@ export class ClientDetailPage {
 
   protected readonly client = signal<ClientDetail | null>(null);
   protected readonly notFound = signal(false);
+  protected readonly anonymizing = signal(false);
   protected readonly history = signal<AuditItem[]>([]);
   protected readonly actionLabels = AUDIT_ACTION_LABELS;
   protected readonly contracts = signal<ContractListItem[]>([]);
@@ -87,6 +89,10 @@ export class ClientDetailPage {
 
   constructor() {
     effect(() => this.load(this.id()));
+  }
+
+  protected reload() {
+    this.load(this.id());
   }
 
   private load(id: string) {
