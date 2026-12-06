@@ -1342,6 +1342,11 @@ export interface ReportInfo {
   area: string;
 }
 
+/** Voce del catalogo dei report (10d): con il preferito dell'utente. */
+export interface ReportCatalogItem extends ReportInfo {
+  favorite: boolean;
+}
+
 export interface ReportResult extends ReportInfo {
   period: { from: string; to: string } | null;
   generatedAt: string;
@@ -1362,4 +1367,22 @@ export interface VatRate {
   createdBy: string | null;
   current: boolean;
   deletable: boolean;
+}
+
+/** Fase 10d: risultati del consulente nella scrivania (solo contratti attivi, netti senza IVA). */
+export interface PerformanceFigures {
+  revenueNet: Money;
+  revenueGross: Money;
+  contracts: number;
+  amendments: number;
+  collectedNet: Money;
+  collectedGross: Money;
+  payments: number;
+}
+
+export interface ConsultantPerformance {
+  month: string;
+  current: PerformanceFigures;
+  previous: PerformanceFigures & { month: string };
+  ranking: { position: number; of: number } | null;
 }

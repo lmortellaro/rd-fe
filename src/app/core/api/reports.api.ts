@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { toParams } from './http-params';
-import type { ReportInfo, ReportKey, ReportResult } from './models';
+import type { ConsultantPerformance, ReportCatalogItem, ReportKey, ReportResult } from './models';
 import { filenameFrom } from './positions.api';
 
 export interface ReportPeriod {
@@ -17,7 +17,15 @@ export class ReportsApi {
   private readonly base = '/api/v1/reports';
 
   list() {
-    return this.http.get<ReportInfo[]>(this.base);
+    return this.http.get<ReportCatalogItem[]>(this.base);
+  }
+  setFavorite(key: ReportKey, favorite: boolean) {
+    const url = `${this.base}/${key}/favorite`;
+    return favorite ? this.http.put<{ key: ReportKey; favorite: boolean }>(url, {}) : this.http.delete<{ key: ReportKey; favorite: boolean }>(url);
+  }
+  /** Risultati del consulente collegato (mese `AAAA-MM`, default il corrente). */
+  performance(month?: string) {
+    return this.http.get<ConsultantPerformance>('/api/v1/dashboard/consultant-performance', { params: toParams({ month }) });
   }
   run(key: ReportKey, period: ReportPeriod) {
     return this.http.get<ReportResult>(`${this.base}/${key}`, { params: toParams(period) });

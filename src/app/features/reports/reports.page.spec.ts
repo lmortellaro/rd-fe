@@ -1,4 +1,4 @@
-import { formatCell, presetPeriod } from './reports.page';
+import { formatCell, groupReports, presetPeriod } from './reports.page';
 
 describe('report', () => {
   it('periodi predefiniti', () => {
@@ -15,5 +15,29 @@ describe('report', () => {
     expect(formatCell(90, 'minutes')).toBe('1 h 30 min');
     expect(formatCell('2026-03-04', 'date')).toBe('04/03/2026');
     expect(formatCell(null, 'money')).toBe('—');
+  });
+});
+
+describe('catalogo dei report', () => {
+  const item = (key: string, title: string, area: string, favorite = false) =>
+    ({ key, title, area, favorite, description: `Descrizione di ${title}`, usesPeriod: true }) as Parameters<typeof groupReports>[0][number];
+  const list = [
+    item('pipeline', 'Pratiche per fase', 'Direzione'),
+    item('payments', 'Incassi e scaduto', 'Amministrazione', true),
+    item('productivity', 'Produttività operatori', 'Direzione'),
+  ];
+
+  it('preferiti in cima, poi le aree in ordine alfabetico', () => {
+    expect(groupReports(list).map((g) => [g.label, g.reports.map((r) => r.key)])).toEqual([
+      ['Preferiti', ['payments']],
+      ['Amministrazione', ['payments']],
+      ['Direzione', ['pipeline', 'productivity']],
+    ]);
+  });
+
+  it('ricerca senza accenti su tutte le parole', () => {
+    expect(groupReports(list, 'produttivita')).toEqual([{ label: 'Risultati (1)', reports: [list[2]] }]);
+    expect(groupReports(list, 'direzione fase').flatMap((g) => g.reports.map((r) => r.key))).toEqual(['pipeline']);
+    expect(groupReports(list, 'nulla')).toEqual([]);
   });
 });

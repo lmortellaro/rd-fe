@@ -5,10 +5,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService, type SortEvent } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
+import { IconField } from 'primeng/iconfield';
+import { InputIcon } from 'primeng/inputicon';
+import { InputText } from 'primeng/inputtext';
 import { SelectButton } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { openBlob } from '../../core/api/documents.api';
-import type { ReportCell, ReportColumnKind, ReportInfo, ReportKey, ReportResult } from '../../core/api/models';
+import type { ReportCatalogItem, ReportCell, ReportColumnKind, ReportKey, ReportResult } from '../../core/api/models';
 import { ReportsApi, type ReportPeriod } from '../../core/api/reports.api';
 import { duration } from '../../core/api/work-timer.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
@@ -65,33 +68,107 @@ export function formatCell(v: ReportCell, kind: ReportColumnKind): string {
   }
 }
 
+export interface ReportGroup {
+  label: string;
+  reports: ReportCatalogItem[];
+}
+
+/** Toglie accenti e maiuscole, per cercare "produttivita" e trovare "Produttività". */
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Catalogo dei report raggruppato: prima i preferiti, poi per area in ordine alfabetico.
+ * La ricerca (tutte le parole, in titolo, descrizione o area) mostra un unico gruppo di risultati.
+ */
+export function groupReports(list: ReportCatalogItem[], search = ''): ReportGroup[] {
+  const words = fold(search).split(/\s+/).filter(Boolean);
+  if (words.length) {
+    const found = list.filter((r) => {
+      const text = fold(`${r.title} ${r.description} ${r.area}`);
+      return words.every((w) => text.includes(w));
+    });
+    return found.length ? [{ label: `Risultati (${found.length})`, reports: found }] : [];
+  }
+  const groups: ReportGroup[] = [];
+  const favorites = list.filter((r) => r.favorite);
+  if (favorites.length) groups.push({ label: 'Preferiti', reports: favorites });
+  const areas = [...new Set(list.map((r) => r.area))].sort((a, b) => a.localeCompare(b, 'it'));
+  for (const area of areas) groups.push({ label: area, reports: list.filter((r) => r.area === area) });
+  return groups;
+}
+
 /** Reportistica: un report alla volta, con periodo, indicatori, grafico, tabella ed export. */
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, Button, DatePicker, SelectButton, TableModule, PageHeader],
+  imports: [FormsModule, Button, DatePicker, IconField, InputIcon, InputText, SelectButton, TableModule, PageHeader],
   template: `
     <app-page-header title="Report" subtitle="Andamento delle pratiche, dei creditori e del lavoro, con export per Excel" />
 
     @if (reports().length === 0 && loaded()) {
       <div class="panel"><p class="muted m-0">Nessun report disponibile per il tuo ruolo.</p></div>
     } @else {
-      <div class="picker">
-        @for (r of reports(); track r.key) {
-          <button type="button" class="pick" [class.active]="r.key === key()" (click)="select(r.key)">
-            <i [class]="icons[r.key]"></i>
-            <span class="pick-text">
-              <strong>{{ r.title }}</strong>
-              <small>{{ r.area }}</small>
-            </span>
-          </button>
-        }
-      </div>
+      <div class="layout">
+        <aside class="catalog panel">
+          <p-iconfield>
+            <p-inputicon class="pi pi-search" />
+            <input
+              pInputText
+              type="search"
+              [ngModel]="search()"
+              (ngModelChange)="search.set($event)"
+              (keydown.enter)="openFirst()"
+              placeholder="Cerca un report"
+              aria-label="Cerca un report"
+              [fluid]="true"
+            />
+          </p-iconfield>
+          <nav class="groups" aria-label="Report disponibili">
+            @for (g of groups(); track g.label) {
+              <div class="group">
+                <div class="group-label">
+                  @if (g.label === 'Preferiti') {
+                    <i class="pi pi-star-fill"></i>
+                  }
+                  {{ g.label }}
+                </div>
+                @for (r of g.reports; track r.key) {
+                  <div class="item" [class.active]="r.key === key()">
+                    <button type="button" class="item-main" (click)="select(r.key)" [title]="r.description">
+                      <i [class]="icons[r.key] ?? 'pi pi-chart-bar'"></i>
+                      <span>{{ r.title }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="star"
+                      [class.on]="r.favorite"
+                      (click)="toggleFavorite(r)"
+                      [attr.aria-label]="r.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'"
+                      [title]="r.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'"
+                    >
+                      <i [class]="r.favorite ? 'pi pi-star-fill' : 'pi pi-star'"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            } @empty {
+              <p class="muted empty">Nessun report trovato.</p>
+            }
+          </nav>
+          <p class="muted count">{{ reports().length }} {{ reports().length === 1 ? 'report disponibile' : 'report disponibili' }}</p>
+        </aside>
 
+        <div class="detail">
       @if (current(); as info) {
         <div class="panel">
           <div class="head">
             <div class="head-text">
-              <h2>{{ info.title }}</h2>
+              <small class="area">{{ info.area }}</small>
+              <h2>
+                {{ info.title }}
+                <button type="button" class="star big" [class.on]="info.favorite" (click)="toggleFavorite(info)" [attr.aria-label]="info.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'" [title]="info.favorite ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'">
+                  <i [class]="info.favorite ? 'pi pi-star-fill' : 'pi pi-star'"></i>
+                </button>
+              </h2>
               <p class="muted m-0">{{ info.description }}</p>
             </div>
             <div class="exports">
@@ -173,21 +250,38 @@ export function formatCell(v: ReportCell, kind: ReportColumnKind): string {
           }
         </div>
       }
+        </div>
+      </div>
     }
   `,
   styles: `
-    .picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
-    .pick {
-      all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 0.75rem; align-items: center; padding: 0.75rem 0.9rem;
-      border-radius: var(--p-content-border-radius); border: 1px solid var(--p-content-border-color); background: var(--p-content-background);
+    .layout { display: grid; grid-template-columns: 18.5rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+    @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .groups { max-height: 18rem; } }
+    .catalog { position: sticky; top: 1rem; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .groups { overflow-y: auto; max-height: calc(100vh - 14rem); margin: 0 -0.35rem; padding: 0 0.35rem; }
+    .group + .group { margin-top: 0.6rem; }
+    .group-label {
+      display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.5rem 0.25rem; font-size: 0.72rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--p-text-muted-color);
     }
-    .pick:hover { background: var(--p-content-hover-background); }
-    .pick:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
-    .pick.active { border-color: var(--p-primary-color); box-shadow: inset 0 0 0 1px var(--p-primary-color); background: var(--p-primary-50); }
-    .pick i { font-size: 1.15rem; color: var(--p-primary-color); width: 1.5rem; text-align: center; }
-    .pick-text { display: flex; flex-direction: column; min-width: 0; }
-    .pick-text strong { line-height: 1.25; }
-    .pick-text small { color: var(--p-text-muted-color); font-size: 0.75rem; }
+    .group-label i { color: var(--rd-gold); font-size: 0.75rem; }
+    .item { display: flex; align-items: center; border-radius: var(--p-content-border-radius); }
+    .item:hover { background: var(--p-content-hover-background); }
+    .item.active { background: var(--p-primary-50); box-shadow: inset 3px 0 0 var(--p-primary-color); }
+    .item-main {
+      all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.45rem 0.5rem; line-height: 1.25;
+    }
+    .item.active .item-main { font-weight: 600; }
+    .item-main i { color: var(--p-primary-color); width: 1.1rem; text-align: center; flex: none; }
+    .item-main:focus-visible, .star:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: -2px; border-radius: 4px; }
+    .star { all: unset; cursor: pointer; padding: 0.35rem 0.5rem; color: var(--p-text-muted-color); opacity: 0; flex: none; }
+    .item:hover .star, .star.on, .star:focus-visible { opacity: 1; }
+    .star.on { color: var(--rd-gold); }
+    .star.big { opacity: 1; font-size: 1rem; vertical-align: middle; padding: 0 0.35rem; }
+    .empty { padding: 0.5rem; margin: 0; }
+    .count { margin: 0; font-size: 0.78rem; padding: 0 0.25rem; }
+    .area { color: var(--p-text-muted-color); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
     .head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
     .head-text { flex: 1; min-width: 18rem; }
     .head h2 { margin: 0 0 0.25rem; font-size: 1.35rem; }
@@ -229,7 +323,9 @@ export class ReportsPage {
     { label: 'Personalizzato', value: 'custom' },
   ];
 
-  protected readonly reports = signal<ReportInfo[]>([]);
+  protected readonly reports = signal<ReportCatalogItem[]>([]);
+  protected readonly search = signal('');
+  protected readonly groups = computed(() => groupReports(this.reports(), this.search()));
   protected readonly loaded = signal(false);
   protected readonly result = signal<ReportResult | null>(null);
   protected readonly exporting = signal<'xlsx' | 'csv' | null>(null);
@@ -241,7 +337,7 @@ export class ReportsPage {
   protected readonly key = computed(() => {
     const wanted = this.query().get('r');
     const list = this.reports();
-    return (list.find((r) => r.key === wanted) ?? list[0])?.key ?? null;
+    return (list.find((r) => r.key === wanted) ?? list.find((r) => r.favorite) ?? list[0])?.key ?? null;
   });
   protected readonly current = computed(() => this.reports().find((r) => r.key === this.key()) ?? null);
   private readonly period = computed<ReportPeriod>(() => {
@@ -307,6 +403,24 @@ export class ReportsPage {
 
   protected select(key: ReportKey) {
     void this.router.navigate([], { queryParams: { r: key }, queryParamsHandling: 'merge' });
+  }
+
+  /** Invio nella ricerca: apre il primo risultato. */
+  protected openFirst() {
+    const first = this.groups()[0]?.reports[0];
+    if (first) this.select(first.key);
+  }
+
+  protected toggleFavorite(r: ReportCatalogItem) {
+    const favorite = !r.favorite;
+    const update = (value: boolean) => this.reports.update((list) => list.map((x) => (x.key === r.key ? { ...x, favorite: value } : x)));
+    update(favorite);
+    this.api.setFavorite(r.key, favorite).subscribe({
+      error: (e) => {
+        update(!favorite);
+        this.messages.add({ severity: 'error', summary: 'Preferiti non aggiornati', detail: apiErrorMessage(e) });
+      },
+    });
   }
 
   protected setPreset(p: Preset) {
