@@ -93,6 +93,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   document: 'Documento',
   settings: 'Impostazioni',
   retention: 'Conservazione dati',
+  telephony: 'Centralino',
 };
 
 export const PEC_AUTOMATION_TARGET_LABELS: Record<'CREDITORI_POSIZIONI' | 'TIPO_CREDITORE' | 'CREDITORE', string> = {

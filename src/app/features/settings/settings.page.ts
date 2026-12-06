@@ -16,7 +16,7 @@ import { Tag } from 'primeng/tag';
 import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { MAIL_ACCOUNT_KIND_LABELS, MAIL_ACCOUNT_PURPOSE_LABELS } from '../../core/api/labels';
-import type { MailAccount, MailAccountKind, SettingKey, SettingValues } from '../../core/api/models';
+import type { ActivityType, Department, MailAccount, MailAccountKind, SettingKey, SettingValues } from '../../core/api/models';
 import { SettingsApi } from '../../core/api/settings.api';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { PageHeader } from '../../shared/page-header';
@@ -26,8 +26,12 @@ import { LegalWorkTypeCatalog } from './legal-work-type-catalog';
 import { MailAccountDialog } from './mail-account-dialog';
 import { VatRates } from './vat-rates';
 import { EncryptionStatusPanel } from './encryption-status';
+import { TelephonyCredentials } from './telephony-credentials';
+import { AuthService } from '../../core/auth/auth.service';
+import { DEPARTMENT_LABELS } from '../../core/api/labels';
+import { WorkLogsApi } from '../../core/api/work-logs.api';
 
-export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni' | 'iva' | 'cifratura' | 'conservazione';
+export type SettingsTab = 'caselle' | 'contratti' | 'documenti' | 'pagamenti' | 'pec' | 'azienda' | 'lavorazioni' | 'iva' | 'cifratura' | 'conservazione' | 'telefonia';
 
 /** Chiavi salvate da ciascuna sezione (ogni sezione ha il suo "Salva"). */
 const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavorazioni' | 'iva' | 'cifratura'>, SettingKey[]> = {
@@ -42,6 +46,16 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
   ],
   pec: ['pec.default_sla_days'],
   conservazione: ['retention.client_years', 'retention.prospect_months', 'retention.technical_days'],
+  telefonia: [
+    'telephony.enabled',
+    'telephony.phone_number',
+    'telephony.greeting',
+    'telephony.menu',
+    'telephony.department_ring_seconds',
+    'telephony.all_ring_seconds',
+    'telephony.no_answer_message',
+    'telephony.activity_type_code',
+  ],
   azienda: ['company.name', 'company.vat_number', 'company.address', 'company.email', 'company.phone', 'company.iban', 'company.email_signature'],
 };
 
@@ -74,6 +88,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     LegalWorkTypeCatalog,
     VatRates,
     EncryptionStatusPanel,
+    TelephonyCredentials,
   ],
   templateUrl: './settings.page.html',
   styles: `
@@ -90,6 +105,13 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     .err { color: var(--p-red-600); font-size: 0.8rem; max-width: 22rem; }
     .empty { text-align: center; padding: 2rem 1rem; }
     .empty i { font-size: 2rem; color: var(--p-surface-400); }
+    .block-label { display: block; font-weight: 500; margin-bottom: 0.4rem; }
+    .menu { width: 100%; border-collapse: collapse; }
+    .menu th { text-align: left; font-size: 0.8rem; font-weight: 500; color: var(--p-text-muted-color); padding: 0 0.5rem 0.3rem 0; }
+    .menu td { padding: 0.25rem 0.5rem 0.25rem 0; }
+    .preview { margin: 0.75rem 0 0.25rem; padding: 0.6rem 0.8rem; background: var(--p-surface-50); border: 1px solid var(--p-content-border-color); border-radius: 6px; font-size: 0.9rem; }
+    .preview i { color: var(--p-primary-color); margin-right: 0.35rem; }
+    .sep { border: 0; border-top: 1px solid var(--p-content-border-color); margin: 0.5rem 0; width: 100%; }
   `,
 })
 export class SettingsPage {
@@ -100,6 +122,11 @@ export class SettingsPage {
   private readonly messages = inject(MessageService);
   private readonly confirm = inject(ConfirmationService);
   private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
+  private readonly workLogs = inject(WorkLogsApi);
+  protected readonly departmentOptions = (Object.keys(DEPARTMENT_LABELS) as Department[]).map((value) => ({ value, label: DEPARTMENT_LABELS[value] }));
+  protected readonly digitOptions = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => ({ value: d, label: d }));
+  protected readonly activityTypes = signal<ActivityType[]>([]);
 
   protected readonly kindLabels = MAIL_ACCOUNT_KIND_LABELS as Record<string, string>;
   protected readonly purposeLabels = MAIL_ACCOUNT_PURPOSE_LABELS as Record<string, string>;
@@ -126,6 +153,7 @@ export class SettingsPage {
   constructor() {
     this.load();
     this.loadAccounts();
+    if (this.auth.can('telephony.manage')) this.workLogs.types().subscribe((t) => this.activityTypes.set(t));
   }
 
   protected current(): SettingsTab {
@@ -174,6 +202,25 @@ export class SettingsPage {
 
   protected removeDunningStep(i: number) {
     this.form['payments.dunning_schedule'].splice(i, 1);
+  }
+
+  // ── Telefonia ──
+
+  protected addMenuItem() {
+    const menu = this.form['telephony.menu'];
+    const used = new Set(menu.map((i) => i.digit));
+    const digit = this.digitOptions.find((d) => !used.has(d.value))?.value ?? '9';
+    menu.push({ digit, department: 'ASSISTENZA', label: '' });
+  }
+
+  protected removeMenuItem(i: number) {
+    this.form['telephony.menu'].splice(i, 1);
+  }
+
+  /** Anteprima di quello che sente chi chiama. */
+  protected menuPreview(): string {
+    const items = (this.form['telephony.menu'] ?? []).filter((i) => i.label.trim());
+    return [this.form['telephony.greeting'], ...items.map((i) => `Per ${i.label.trim()} premi ${i.digit}.`)].join(' ');
   }
 
   // ── Caselle ──

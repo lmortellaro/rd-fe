@@ -39,6 +39,10 @@ export type Permission =
   | 'settings.manage'
   // Fase 11: conservazione dei dati (D36)
   | 'gdpr.manage'
+  // Fase 12: telefonia (D37)
+  | 'telephony.use'
+  | 'telephony.view_all'
+  | 'telephony.manage'
   | 'documents.write'
   | 'emails.send'
   | 'contracts.process'
@@ -593,6 +597,14 @@ export interface SettingValues {
   'retention.client_years': number;
   'retention.prospect_months': number;
   'retention.technical_days': number;
+  'telephony.enabled': boolean;
+  'telephony.phone_number': string;
+  'telephony.greeting': string;
+  'telephony.menu': TelephonyMenuItem[];
+  'telephony.department_ring_seconds': number;
+  'telephony.all_ring_seconds': number;
+  'telephony.no_answer_message': string;
+  'telephony.activity_type_code': string;
   'company.name': string;
   'company.vat_number': string;
   'company.address': string;
@@ -1413,8 +1425,8 @@ export interface EncryptionStatus {
   keyId: string;
   developmentKey: boolean;
   previousKeys: number;
-  pending: { mailAccounts: number; mfa: number };
-  unreadable: { mailAccounts: number; mfa: number };
+  pending: { mailAccounts: number; mfa: number; telephony?: number };
+  unreadable: { mailAccounts: number; mfa: number; telephony?: number };
 }
 
 /** Conservazione dei dati (D36). */
@@ -1443,4 +1455,46 @@ export interface RetentionCleanup {
   emailBodies: number;
   expiredSessions: number;
   mfaFailures: number;
+}
+
+// ── Fase 12: telefonia (D37) ──
+
+/** Voce del menu del centralino: "Per {label} premi {digit}". */
+export interface TelephonyMenuItem {
+  digit: string;
+  department: Department;
+  label: string;
+}
+
+export interface TelephonyConfig {
+  accountSid: string | null;
+  apiKeySid: string | null;
+  apiKeySecretSet: boolean;
+  authTokenSet: boolean;
+  twimlAppSid: string | null;
+  complete: boolean;
+  webhooks: { incoming: string; status: string; outgoing: string };
+}
+
+export interface TelephonyConfigUpdate {
+  accountSid?: string | null;
+  apiKeySid?: string | null;
+  apiKeySecret?: string;
+  authToken?: string;
+  twimlAppSid?: string | null;
+}
+
+export interface TelephonyStatus {
+  ready: boolean;
+  enabled: boolean;
+  configured: boolean;
+  phoneNumber: string;
+  available: boolean;
+  online: Record<Department, number>;
+}
+
+export interface VoiceToken {
+  token: string;
+  identity: string;
+  expiresInSeconds: number;
 }

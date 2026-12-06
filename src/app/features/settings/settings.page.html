@@ -16,6 +16,9 @@
       <p-tab value="pec"><i class="pi pi-clock"></i> Tempi di risposta</p-tab>
       <p-tab value="azienda"><i class="pi pi-building"></i> Dati societari</p-tab>
       <p-tab value="conservazione"><i class="pi pi-history"></i> Conservazione dati</p-tab>
+      @if (auth.can('telephony.manage')) {
+        <p-tab value="telefonia"><i class="pi pi-phone"></i> Telefonia</p-tab>
+      }
       <p-tab value="cifratura"><i class="pi pi-lock"></i> Cifratura</p-tab>
     </p-tablist>
     <p-tabpanels>
@@ -222,6 +225,78 @@
             <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'conservazione'" (onClick)="save('conservazione')" /></div>
           </div>
         </p-tabpanel>
+
+        @if (auth.can('telephony.manage')) {
+          <p-tabpanel value="telefonia">
+            <div class="section">
+              <p class="muted hint">
+                Chi chiama il numero sceglie il reparto dal menu: squillano gli operatori di quel reparto collegati al gestionale, poi
+                tutti; se nessuno risponde sente il messaggio e il reparto trova in agenda un’attività “Richiamare”.
+              </p>
+              <div class="form-grid">
+                <div class="field span-4">
+                  <label class="row"><p-toggleswitch [(ngModel)]="form['telephony.enabled']" /> Centralino attivo</label>
+                </div>
+                <div class="field span-8">
+                  <label for="s-tel-number">Numero Twilio</label>
+                  <input pInputText id="s-tel-number" [(ngModel)]="form['telephony.phone_number']" placeholder="+390212345678" class="mono" />
+                </div>
+                <div class="field span-12">
+                  <label for="s-tel-greeting">Messaggio di benvenuto</label>
+                  <input pInputText id="s-tel-greeting" [(ngModel)]="form['telephony.greeting']" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block-label">Menu</label>
+                <table class="menu">
+                  <thead><tr><th style="width: 6rem">Tasto</th><th style="width: 14rem">Reparto</th><th>Testo (“Per … premi 1”)</th><th style="width: 3rem"></th></tr></thead>
+                  <tbody>
+                    @for (item of form['telephony.menu']; track $index; let i = $index) {
+                      <tr>
+                        <td><p-select [options]="digitOptions" [(ngModel)]="item.digit" optionLabel="label" optionValue="value" [fluid]="true" /></td>
+                        <td><p-select [options]="departmentOptions" [(ngModel)]="item.department" optionLabel="label" optionValue="value" [fluid]="true" /></td>
+                        <td><input pInputText [(ngModel)]="item.label" class="w-full" placeholder="es. pagamenti e rate" /></td>
+                        <td>
+                          <p-button icon="pi pi-trash" severity="secondary" [text]="true" [disabled]="form['telephony.menu'].length === 1" (onClick)="removeMenuItem(i)" ariaLabel="Togli voce" />
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <div class="row mt-2" style="justify-content: space-between">
+                  <p-button label="Aggiungi voce" icon="pi pi-plus" severity="secondary" [text]="true" size="small" [disabled]="form['telephony.menu'].length >= 9" (onClick)="addMenuItem()" />
+                </div>
+                <p class="preview"><i class="pi pi-volume-up"></i> {{ menuPreview() }}</p>
+                <p class="muted hint">Senza scelta il menu si ripete una volta, poi la chiamata va alla prima voce.</p>
+              </div>
+
+              <div class="form-grid">
+                <div class="field span-4">
+                  <label for="s-tel-dept">Squillo al reparto scelto</label>
+                  <p-inputnumber inputId="s-tel-dept" [(ngModel)]="form['telephony.department_ring_seconds']" [min]="5" [max]="60" [showButtons]="true" suffix=" secondi" />
+                </div>
+                <div class="field span-4">
+                  <label for="s-tel-all">Poi squillo a tutti</label>
+                  <p-inputnumber inputId="s-tel-all" [(ngModel)]="form['telephony.all_ring_seconds']" [min]="0" [max]="60" [showButtons]="true" suffix=" secondi" />
+                </div>
+                <div class="field span-4 muted hint" style="align-self: end">0 secondi: se il reparto non risponde, niente squillo agli altri.</div>
+                <div class="field span-12">
+                  <label for="s-tel-noans">Messaggio se nessuno risponde</label>
+                  <input pInputText id="s-tel-noans" [(ngModel)]="form['telephony.no_answer_message']" />
+                </div>
+                <div class="field span-6">
+                  <label for="s-tel-activity">Lavorazione proposta a fine chiamata</label>
+                  <p-select inputId="s-tel-activity" [options]="activityTypes()" [(ngModel)]="form['telephony.activity_type_code']" optionLabel="name" optionValue="code" [fluid]="true" />
+                </div>
+              </div>
+              <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'telefonia'" (onClick)="save('telefonia')" /></div>
+
+              <hr class="sep" />
+              <app-telephony-credentials />
+            </div>
+          </p-tabpanel>
+        }
 
         <p-tabpanel value="pec">
           <div class="section">

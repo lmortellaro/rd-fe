@@ -44,12 +44,13 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
         <tbody>
           <tr><td>Password delle caselle email e PEC</td><td>{{ s.pending.mailAccounts }}</td><td [class.bad]="s.unreadable.mailAccounts">{{ s.unreadable.mailAccounts }}</td></tr>
           <tr><td>Accesso a due fattori degli utenti</td><td>{{ s.pending.mfa }}</td><td [class.bad]="s.unreadable.mfa">{{ s.unreadable.mfa }}</td></tr>
+          <tr><td>Credenziali del centralino</td><td>{{ s.pending.telephony ?? 0 }}</td><td [class.bad]="s.unreadable.telephony">{{ s.unreadable.telephony ?? 0 }}</td></tr>
         </tbody>
       </table>
 
       @if (unreadable() > 0) {
         <p-message severity="error" class="block mb-3">
-          Alcuni segreti sono cifrati con una chiave che il server non ha più: reinserisci le password delle caselle e azzera i due
+          Alcuni segreti sono cifrati con una chiave che il server non ha più: reinserisci le password delle caselle e le credenziali del centralino, azzera i due
           fattori degli utenti interessati (Utenti → Azzera due fattori), oppure rimetti la vecchia chiave tra le precedenti.
         </p-message>
       } @else if (pending() === 0 && s.previousKeys > 0) {
@@ -94,8 +95,8 @@ export class EncryptionStatusPanel {
   private readonly messages = inject(MessageService);
   protected readonly status = signal<EncryptionStatus | null>(null);
   protected readonly busy = signal(false);
-  protected readonly pending = computed(() => (this.status()?.pending.mailAccounts ?? 0) + (this.status()?.pending.mfa ?? 0));
-  protected readonly unreadable = computed(() => (this.status()?.unreadable.mailAccounts ?? 0) + (this.status()?.unreadable.mfa ?? 0));
+  protected readonly pending = computed(() => (this.status()?.pending.mailAccounts ?? 0) + (this.status()?.pending.mfa ?? 0) + (this.status()?.pending.telephony ?? 0));
+  protected readonly unreadable = computed(() => (this.status()?.unreadable.mailAccounts ?? 0) + (this.status()?.unreadable.mfa ?? 0) + (this.status()?.unreadable.telephony ?? 0));
 
   constructor() {
     this.api.status().subscribe((s) => this.status.set(s));
