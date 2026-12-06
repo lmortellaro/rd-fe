@@ -15,6 +15,7 @@
       <p-tab value="iva"><i class="pi pi-percentage"></i> Aliquote IVA</p-tab>
       <p-tab value="pec"><i class="pi pi-clock"></i> Tempi di risposta</p-tab>
       <p-tab value="azienda"><i class="pi pi-building"></i> Dati societari</p-tab>
+      <p-tab value="cifratura"><i class="pi pi-lock"></i> Cifratura</p-tab>
     </p-tablist>
     <p-tabpanels>
       <!-- Caselle -->
@@ -96,6 +97,12 @@
       <p-tabpanel value="iva">
         @if (current() === 'iva') {
           <app-vat-rates />
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="cifratura">
+        @if (current() === 'cifratura') {
+          <app-encryption-status />
         }
       </p-tabpanel>
 

@@ -1400,3 +1400,12 @@ export interface ConsultantPerformance {
   previous: PerformanceFigures & { month: string };
   ranking: { position: number; of: number } | null;
 }
+
+/** Stato della cifratura dei segreti (D35): `GET /settings/encryption`. */
+export interface EncryptionStatus {
+  keyId: string;
+  developmentKey: boolean;
+  previousKeys: number;
+  pending: { mailAccounts: number; mfa: number };
+  unreadable: { mailAccounts: number; mfa: number };
+}
