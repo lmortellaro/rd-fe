@@ -614,6 +614,7 @@ export interface SettingValues {
   'whatsapp.greeting': string;
   'whatsapp.menu_prompt': string;
   'whatsapp.menu': WhatsappMenuItem[];
+  'whatsapp.menu_button': string;
   'whatsapp.routed_message': string;
   'whatsapp.invalid_choice_message': string;
   'whatsapp.reply_routing_days': number;
@@ -1565,7 +1566,17 @@ export interface FakeCallState {
 export interface WhatsappMenuItem {
   digit: string;
   department: Department;
+  /** Titolo della voce che il cliente tocca (al più 24 caratteri). */
   label: string;
+  /** Riga sotto il titolo nell'elenco (facoltativa). */
+  description?: string;
+}
+
+/** Voce cliccabile mandata dal bot. */
+export interface WhatsappOption {
+  id: string;
+  title: string;
+  description?: string;
 }
 
 export interface WhatsappStatus {
@@ -1632,6 +1643,8 @@ export interface WhatsappMessage {
   deliveredAt: string | null;
   readAt: string | null;
   errorText: string | null;
+  /** Voci cliccabili del menu (messaggi del bot). */
+  options: WhatsappOption[] | null;
   media: WhatsappMedia[];
 }
 
@@ -1645,6 +1658,8 @@ export interface WhatsappFakeInbound {
   from: string;
   body?: string;
   profileName?: string;
+  /** Come se il cliente toccasse una voce del menu. */
+  choiceId?: string;
   media?: { filename: string; mime: string; base64: string }[];
 }
 

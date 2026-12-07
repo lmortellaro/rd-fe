@@ -31,7 +31,8 @@ import { TelephonySimulator } from './telephony-simulator';
 import { WhatsappSimulator } from './whatsapp-simulator';
 import { WhatsappApi } from '../../core/api/whatsapp.api';
 import { WhatsappService } from '../../core/whatsapp/whatsapp.service';
-import type { WhatsappConfig } from '../../core/api/models';
+import type { WhatsappConfig, WhatsappOption } from '../../core/api/models';
+import { WhatsappOptions } from '../../shared/whatsapp-options';
 import { SoftphoneService } from '../../core/telephony/softphone.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { DEPARTMENT_LABELS } from '../../core/api/labels';
@@ -68,6 +69,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     'whatsapp.greeting',
     'whatsapp.menu_prompt',
     'whatsapp.menu',
+    'whatsapp.menu_button',
     'whatsapp.routed_message',
     'whatsapp.invalid_choice_message',
     'whatsapp.reply_routing_days',
@@ -107,6 +109,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     TelephonyCredentials,
     TelephonySimulator,
     WhatsappSimulator,
+    WhatsappOptions,
   ],
   templateUrl: './settings.page.html',
   styles: `
@@ -135,6 +138,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     .phone { border: 1px solid var(--p-content-border-color); border-radius: 14px; overflow: hidden; }
     .phone-head { background: var(--p-primary-color); color: var(--p-primary-contrast-color); padding: 0.5rem 0.8rem; font-size: 0.85rem; font-weight: 500; }
     .phone-body { background: var(--p-surface-100); padding: 0.9rem; min-height: 10rem; }
+    .wa-options { display: block; margin-top: 0.4rem; max-width: 92%; }
     .wa-bubble { background: var(--p-surface-0); border-radius: 10px; border-top-left-radius: 3px; padding: 0.55rem 0.75rem; white-space: pre-line; font-size: 0.9rem; line-height: 1.45; box-shadow: 0 1px 1px rgb(0 0 0 / 0.08); max-width: 92%; }
     .hooks td { padding: 0.25rem 0.75rem 0.25rem 0; vertical-align: middle; }
     .hooks td.mono { overflow-wrap: anywhere; }
@@ -263,17 +267,23 @@ export class SettingsPage {
     const menu = this.form['whatsapp.menu'];
     const used = new Set(menu.map((i) => i.digit));
     const digit = this.digitOptions.find((d) => !used.has(d.value))?.value ?? '9';
-    menu.push({ digit, department: 'ASSISTENZA', label: '' });
+    menu.push({ digit, department: 'ASSISTENZA', label: '', description: '' });
   }
 
   protected removeWaMenuItem(i: number) {
     this.form['whatsapp.menu'].splice(i, 1);
   }
 
-  /** Il messaggio che riceve il cliente alla prima scrittura. */
+  /** Il messaggio che riceve il cliente alla prima scrittura (le voci sono sotto, da toccare). */
   protected waMenuPreview(): string {
-    const items = [...(this.form['whatsapp.menu'] ?? [])].filter((i) => i.label.trim()).sort((a, b) => a.digit.localeCompare(b.digit));
-    return [this.form['whatsapp.greeting'], this.form['whatsapp.menu_prompt'], ...items.map((i) => `${i.digit}. ${i.label.trim()}`)].filter((x) => x?.trim()).join('\n');
+    return [this.form['whatsapp.greeting'], this.form['whatsapp.menu_prompt']].filter((x) => x?.trim()).join('\n\n');
+  }
+
+  protected waOptions(): WhatsappOption[] {
+    return [...(this.form['whatsapp.menu'] ?? [])]
+      .filter((i) => i.label.trim())
+      .sort((a, b) => a.digit.localeCompare(b.digit))
+      .map((i) => ({ id: `menu-${i.digit}`, title: i.label.trim(), description: i.description?.trim() || undefined }));
   }
 
   /** Reparti che il cliente non può scegliere dal menu. */

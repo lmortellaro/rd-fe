@@ -22,11 +22,12 @@ import { AuthService } from '../core/auth/auth.service';
 import { apiErrorMessage } from '../core/http/api.interceptor';
 import { WhatsappService } from '../core/whatsapp/whatsapp.service';
 import { WhatsappLightbox } from './whatsapp-lightbox';
+import { WhatsappOptions } from './whatsapp-options';
 
 /** Una chat WhatsApp: messaggi, allegati, risposta, presa in carico, passaggi, cliente abbinato (D38). */
 @Component({
   selector: 'app-whatsapp-chat',
-  imports: [DatePipe, FormsModule, RouterLink, AutoComplete, Button, Dialog, Message, Select, SelectButton, Tag, Textarea, Tooltip, WhatsappLightbox],
+  imports: [DatePipe, FormsModule, RouterLink, AutoComplete, Button, Dialog, Message, Select, SelectButton, Tag, Textarea, Tooltip, WhatsappLightbox, WhatsappOptions],
   template: `
     @if (conv(); as c) {
       <header class="head">
@@ -122,6 +123,9 @@ import { WhatsappLightbox } from './whatsapp-lightbox';
               }
               @if (m.body) {
                 <div class="text">{{ m.body }}</div>
+              }
+              @if (m.options?.length) {
+                <app-whatsapp-options class="opts" [options]="m.options!" button="Elenco delle voci" />
               }
               <div class="foot">
                 <span>{{ m.createdAt | date: 'HH:mm' }}</span>
@@ -244,6 +248,7 @@ import { WhatsappLightbox } from './whatsapp-lightbox';
     .bubble.failed { border-color: var(--p-red-300); }
     .by { font-size: 0.75rem; font-weight: 600; color: var(--p-primary-color); }
     .bot .by { color: var(--p-text-muted-color); font-weight: 500; }
+    .opts { min-width: 15rem; }
     .text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
     .foot { align-self: flex-end; display: flex; gap: 0.3rem; align-items: center; font-size: 0.7rem; color: var(--p-text-muted-color); }
     .foot .pi { font-size: 0.7rem; }
