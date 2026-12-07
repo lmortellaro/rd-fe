@@ -62,6 +62,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/legal/legal.routes').then((m) => m.LEGAL_ROUTES),
       },
       {
+        path: 'whatsapp',
+        canActivate: [permissionGuard('whatsapp.use')],
+        loadComponent: () => import('./features/whatsapp/whatsapp.page').then((m) => m.WhatsappPage),
+        title: 'WhatsApp',
+      },
+      {
         path: 'telefonate',
         canActivate: [permissionGuard('telephony.use')],
         loadComponent: () => import('./features/telephony/calls.page').then((m) => m.CallsPage),

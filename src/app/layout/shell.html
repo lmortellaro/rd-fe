@@ -45,6 +45,9 @@
                   [title]="agenda().overdue + ' scadute, ' + agenda().today + ' di oggi'"
                 />
               }
+              @if (item.badge === 'whatsapp' && whatsappCount()) {
+                <p-badge [value]="whatsappCount()" severity="success" class="nav-badge" title="Chat con messaggi non letti: tue e da assegnare" />
+              }
               @if (item.badge === 'legal' && toLegal()) {
                 <p-badge [value]="toLegal()" severity="danger" class="nav-badge" title="Posizioni da prendere in carico" />
               }

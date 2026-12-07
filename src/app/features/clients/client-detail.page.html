@@ -57,6 +57,9 @@
       @if (auth.can('telephony.use')) {
         <p-tab value="telefonate"><i class="pi pi-phone"></i> Telefonate</p-tab>
       }
+      @if (auth.can('whatsapp.use')) {
+        <p-tab value="whatsapp"><i class="pi pi-whatsapp"></i> WhatsApp</p-tab>
+      }
       @for (t of upcomingTabs; track t.value) {
         <p-tab [value]="t.value" [disabled]="true"><i [class]="t.icon"></i> {{ t.label }}</p-tab>
       }
@@ -207,6 +210,15 @@
         <p-tabpanel value="telefonate">
           @defer (on viewport) {
             <app-call-log [clientId]="c.id" />
+          } @placeholder {
+            <div></div>
+          }
+        </p-tabpanel>
+      }
+      @if (auth.can('whatsapp.use')) {
+        <p-tabpanel value="whatsapp">
+          @defer (on viewport) {
+            <app-whatsapp-inbox [clientId]="c.id" />
           } @placeholder {
             <div></div>
           }

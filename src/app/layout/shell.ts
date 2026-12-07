@@ -18,6 +18,7 @@ import { CallBar } from './call-bar';
 import { CallWorkLogDialog } from '../shared/call-work-log-dialog';
 import { SoftphoneService } from '../core/telephony/softphone.service';
 import { NotificationsService } from '../core/notifications/notifications.service';
+import { WhatsappService } from '../core/whatsapp/whatsapp.service';
 import { NAV } from './nav';
 import { BRAND } from '../core/theme/brand';
 
@@ -48,8 +49,13 @@ export class Shell {
   protected readonly agenda = this.agendaCounters.counters;
   protected readonly agendaTotal = this.agendaCounters.total;
 
+  private readonly whatsapp = inject(WhatsappService);
+  /** Chat WhatsApp da guardare: mie e da assegnare con messaggi non letti. */
+  protected readonly whatsappCount = this.whatsapp.badge;
+
   constructor() {
     this.pec.start();
+    this.whatsapp.start();
     this.positionCounters.start();
     this.agendaCounters.start();
     const notifications = inject(NotificationsService);
@@ -59,6 +65,7 @@ export class Shell {
     void phone.start();
     inject(DestroyRef).onDestroy(() => {
       notifications.stop();
+      this.whatsapp.stop();
       void phone.stop();
     });
   }

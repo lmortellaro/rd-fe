@@ -38,9 +38,10 @@ import { PositionRef } from '../../shared/position-ref';
  */
 import { CallButton } from '../../shared/call-button';
 import { CallLog } from '../../shared/call-log';
+import { WhatsappInbox } from '../../shared/whatsapp-inbox';
 @Component({
   selector: 'app-client-detail',
-  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog, CallButton, CallLog],
+  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog, CallButton, CallLog, WhatsappInbox],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }

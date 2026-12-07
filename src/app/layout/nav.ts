@@ -8,7 +8,7 @@ export interface NavItem {
   /** Voci delle fasi successive: mostrate disabilitate per dare il quadro d'insieme. */
   comingSoon?: boolean;
   /** Contatore accanto alla voce (es. PEC da smistare e non lette). */
-  badge?: 'pec' | 'legal' | 'agenda';
+  badge?: 'pec' | 'legal' | 'agenda' | 'whatsapp';
 }
 
 export interface NavSection {
@@ -26,6 +26,7 @@ export const NAV: NavSection[] = [
       { label: 'Posizioni', icon: 'pi pi-briefcase', link: '/posizioni', permission: 'positions.read' },
       { label: 'Agenda', icon: 'pi pi-calendar', link: '/agenda', permission: 'agenda.read', badge: 'agenda' },
       { label: 'Telefonate', icon: 'pi pi-phone', link: '/telefonate', permission: 'telephony.use' },
+      { label: 'WhatsApp', icon: 'pi pi-whatsapp', link: '/whatsapp', permission: 'whatsapp.use', badge: 'whatsapp' },
       { label: 'Posta PEC', icon: 'pi pi-envelope', link: '/pec', permission: 'pec.read', badge: 'pec' },
     ],
   },

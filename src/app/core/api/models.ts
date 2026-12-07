@@ -43,6 +43,10 @@ export type Permission =
   | 'telephony.use'
   | 'telephony.view_all'
   | 'telephony.manage'
+  // Fase 13: WhatsApp (D38)
+  | 'whatsapp.use'
+  | 'whatsapp.view_all'
+  | 'whatsapp.manage'
   | 'documents.write'
   | 'emails.send'
   | 'contracts.process'
@@ -477,7 +481,7 @@ export interface Placeholder {
   group: string;
 }
 
-export type DocumentSource = 'UPLOAD' | 'EMAIL' | 'PEC' | 'GENERATO' | 'FIRMA';
+export type DocumentSource = 'UPLOAD' | 'EMAIL' | 'PEC' | 'GENERATO' | 'FIRMA' | 'WHATSAPP';
 
 export interface DocumentItem {
   id: string;
@@ -605,6 +609,14 @@ export interface SettingValues {
   'telephony.all_ring_seconds': number;
   'telephony.no_answer_message': string;
   'telephony.activity_type_code': string;
+  'whatsapp.enabled': boolean;
+  'whatsapp.sender_number': string;
+  'whatsapp.greeting': string;
+  'whatsapp.menu_prompt': string;
+  'whatsapp.menu': WhatsappMenuItem[];
+  'whatsapp.routed_message': string;
+  'whatsapp.invalid_choice_message': string;
+  'whatsapp.reply_routing_days': number;
   'company.name': string;
   'company.vat_number': string;
   'company.address': string;
@@ -1546,3 +1558,93 @@ export interface FakeCallState {
   from: string;
   ringing: number;
 }
+
+// ── Fase 13: WhatsApp (D38) ──
+
+/** Voce del menu WhatsApp: il cliente vede "{digit}. {label}", mai il nome interno del reparto. */
+export interface WhatsappMenuItem {
+  digit: string;
+  department: Department;
+  label: string;
+}
+
+export interface WhatsappStatus {
+  ready: boolean;
+  mode: 'twilio' | 'fake';
+  enabled: boolean;
+  senderNumber: string;
+  /** Conversazioni aperte con messaggi non letti. */
+  unread: { mine: number; department: number; unassigned: number };
+}
+
+export interface WhatsappConfig {
+  accountConfigured: boolean;
+  webhooks: { incoming: string; status: string };
+}
+
+export type WhatsappQueue = 'mine' | 'department' | 'unassigned' | 'all';
+export type WhatsappConversationStatus = 'OPEN' | 'CLOSED';
+export type WhatsappMessageKind = 'INBOUND' | 'OUTBOUND' | 'BOT' | 'NOTE';
+export type WhatsappMessageStatus = 'RECEIVED' | 'QUEUED' | 'SENT' | 'DELIVERED' | 'READ' | 'FAILED';
+
+export interface WhatsappConversationsQuery {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  queue?: WhatsappQueue;
+  status?: WhatsappConversationStatus;
+  department?: Department;
+  clientId?: string;
+}
+
+export interface WhatsappConversation {
+  id: string;
+  number: string;
+  profileName: string | null;
+  client: { id: string; name: string; code: string } | null;
+  status: WhatsappConversationStatus;
+  department: Department | null;
+  assignedUser: { id: string; name: string } | null;
+  awaitingChoice: boolean;
+  lastMessageAt: string | null;
+  lastMessagePreview: string | null;
+  unread: number;
+  /** Fino a quando si può scrivere liberamente; null o passato: solo modelli. */
+  windowOpenUntil: string | null;
+}
+
+export interface WhatsappMedia {
+  id: string;
+  mime: string;
+  filename: string;
+  size: number | null;
+  available: boolean;
+  document: { id: string; typeName: string | null; contractNumber: string | null; positionCode: string | null } | null;
+}
+
+export interface WhatsappMessage {
+  id: string;
+  kind: WhatsappMessageKind;
+  status: WhatsappMessageStatus;
+  body: string | null;
+  user: { id: string; name: string } | null;
+  createdAt: string;
+  deliveredAt: string | null;
+  readAt: string | null;
+  errorText: string | null;
+  media: WhatsappMedia[];
+}
+
+export interface WhatsappTransfer {
+  department?: Department;
+  userId?: string;
+  note?: string;
+}
+
+export interface WhatsappFakeInbound {
+  from: string;
+  body?: string;
+  profileName?: string;
+  media?: { filename: string; mime: string; base64: string }[];
+}
+

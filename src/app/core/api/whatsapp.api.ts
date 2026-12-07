@@ -1,0 +1,71 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { toParams } from './http-params';
+import type {
+  DocumentPlacement,
+  Page,
+  WhatsappConfig,
+  WhatsappConversation,
+  WhatsappConversationsQuery,
+  WhatsappFakeInbound,
+  WhatsappMedia,
+  WhatsappMessage,
+  WhatsappStatus,
+  WhatsappTransfer,
+} from './models';
+
+const BASE = '/api/v1/whatsapp';
+export const WHATSAPP_EVENTS_URL = `${BASE}/events`;
+/** Anteprima e download di un allegato (sessione via cookie: va bene anche in un <img>). */
+export const whatsappMediaUrl = (id: string, download = false) => `${BASE}/media/${id}${download ? '?download=1' : ''}`;
+
+@Injectable({ providedIn: 'root' })
+export class WhatsappApi {
+  private readonly http = inject(HttpClient);
+
+  status() {
+    return this.http.get<WhatsappStatus>(`${BASE}/status`);
+  }
+  config() {
+    return this.http.get<WhatsappConfig>(`${BASE}/config`);
+  }
+  conversations(query: WhatsappConversationsQuery) {
+    return this.http.get<Page<WhatsappConversation>>(`${BASE}/conversations`, { params: toParams(query) });
+  }
+  conversation(id: string) {
+    return this.http.get<WhatsappConversation>(`${BASE}/conversations/${id}`);
+  }
+  messages(id: string, before?: string) {
+    return this.http.get<WhatsappMessage[]>(`${BASE}/conversations/${id}/messages`, { params: toParams({ before, limit: 100 }) });
+  }
+  send(id: string, body: string) {
+    return this.http.post<WhatsappMessage>(`${BASE}/conversations/${id}/messages`, { body });
+  }
+  read(id: string) {
+    return this.http.post<WhatsappConversation>(`${BASE}/conversations/${id}/read`, {});
+  }
+  take(id: string) {
+    return this.http.post<WhatsappConversation>(`${BASE}/conversations/${id}/take`, {});
+  }
+  release(id: string) {
+    return this.http.post<WhatsappConversation>(`${BASE}/conversations/${id}/release`, {});
+  }
+  transfer(id: string, body: WhatsappTransfer) {
+    return this.http.post<WhatsappConversation>(`${BASE}/conversations/${id}/transfer`, body);
+  }
+  close(id: string) {
+    return this.http.post<WhatsappConversation>(`${BASE}/conversations/${id}/close`, {});
+  }
+  linkClient(id: string, clientId: string | null) {
+    return this.http.put<WhatsappConversation>(`${BASE}/conversations/${id}/client`, { clientId });
+  }
+  media(id: string) {
+    return this.http.get(whatsappMediaUrl(id), { responseType: 'blob' });
+  }
+  catalog(mediaId: string, body: DocumentPlacement) {
+    return this.http.post<WhatsappMedia>(`${BASE}/media/${mediaId}/catalog`, body);
+  }
+  fakeInbound(body: WhatsappFakeInbound) {
+    return this.http.post<void>(`${BASE}/fake/inbound`, body);
+  }
+}

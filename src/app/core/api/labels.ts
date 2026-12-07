@@ -274,6 +274,7 @@ export const DOCUMENT_SOURCE_LABELS: Record<DocumentSource, string> = {
   PEC: 'PEC',
   GENERATO: 'Generato',
   FIRMA: 'Firmato (OTP)',
+  WHATSAPP: 'WhatsApp',
 };
 
 export const MAIL_ACCOUNT_KIND_LABELS: Record<'SMTP' | 'PEC', string> = { SMTP: 'Email', PEC: 'PEC' };
