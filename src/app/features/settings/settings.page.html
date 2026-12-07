@@ -318,7 +318,7 @@
                   <label class="row"><p-toggleswitch [(ngModel)]="form['whatsapp.enabled']" /> WhatsApp attivo</label>
                 </div>
                 <div class="field span-8">
-                  <label for="s-wa-number">Numero WhatsApp (mittente Twilio)</label>
+                  <label for="s-wa-number">Numero WhatsApp (come lo vedono i clienti)</label>
                   <input pInputText id="s-wa-number" [(ngModel)]="form['whatsapp.sender_number']" placeholder="+390212345678" class="mono" />
                 </div>
                 <div class="field span-12">
@@ -409,20 +409,8 @@
               <hr class="sep" />
               <app-whatsapp-templates-admin />
 
-              @if (waConfig(); as cfg) {
-                <hr class="sep" />
-                <h3 class="cat-title">Collegamento con Twilio</h3>
-                @if (!cfg.accountConfigured) {
-                  <p-message severity="warn">Mancano le credenziali dell’account Twilio: si inseriscono in Impostazioni → Telefonia (Account SID e Auth Token).</p-message>
-                }
-                <p class="muted hint">Nella configurazione del mittente WhatsApp su Twilio imposta questi indirizzi (metodo POST):</p>
-                <table class="hooks">
-                  <tbody>
-                    <tr><td>Messaggi in arrivo</td><td class="mono">{{ cfg.webhooks.incoming }}</td><td><p-button icon="pi pi-copy" [text]="true" size="small" (onClick)="copy(cfg.webhooks.incoming)" ariaLabel="Copia" /></td></tr>
-                    <tr><td>Stato dei messaggi</td><td class="mono">{{ cfg.webhooks.status }}</td><td><p-button icon="pi pi-copy" [text]="true" size="small" (onClick)="copy(cfg.webhooks.status)" ariaLabel="Copia" /></td></tr>
-                  </tbody>
-                </table>
-              }
+              <hr class="sep" />
+              <app-whatsapp-meta-credentials (saved)="wa.refresh()" />
               @if (wa.status()?.mode === 'fake') {
                 <hr class="sep" />
                 <app-whatsapp-simulator />

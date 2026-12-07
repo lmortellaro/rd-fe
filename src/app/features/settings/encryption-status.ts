@@ -45,6 +45,7 @@ import { apiErrorMessage } from '../../core/http/api.interceptor';
           <tr><td>Password delle caselle email e PEC</td><td>{{ s.pending.mailAccounts }}</td><td [class.bad]="s.unreadable.mailAccounts">{{ s.unreadable.mailAccounts }}</td></tr>
           <tr><td>Accesso a due fattori degli utenti</td><td>{{ s.pending.mfa }}</td><td [class.bad]="s.unreadable.mfa">{{ s.unreadable.mfa }}</td></tr>
           <tr><td>Credenziali del centralino</td><td>{{ s.pending.telephony ?? 0 }}</td><td [class.bad]="s.unreadable.telephony">{{ s.unreadable.telephony ?? 0 }}</td></tr>
+          <tr><td>Credenziali WhatsApp (Meta)</td><td>{{ s.pending.whatsapp ?? 0 }}</td><td [class.bad]="s.unreadable.whatsapp">{{ s.unreadable.whatsapp ?? 0 }}</td></tr>
         </tbody>
       </table>
 
@@ -95,8 +96,8 @@ export class EncryptionStatusPanel {
   private readonly messages = inject(MessageService);
   protected readonly status = signal<EncryptionStatus | null>(null);
   protected readonly busy = signal(false);
-  protected readonly pending = computed(() => (this.status()?.pending.mailAccounts ?? 0) + (this.status()?.pending.mfa ?? 0) + (this.status()?.pending.telephony ?? 0));
-  protected readonly unreadable = computed(() => (this.status()?.unreadable.mailAccounts ?? 0) + (this.status()?.unreadable.mfa ?? 0) + (this.status()?.unreadable.telephony ?? 0));
+  protected readonly pending = computed(() => (this.status()?.pending.mailAccounts ?? 0) + (this.status()?.pending.mfa ?? 0) + (this.status()?.pending.telephony ?? 0) + (this.status()?.pending.whatsapp ?? 0));
+  protected readonly unreadable = computed(() => (this.status()?.unreadable.mailAccounts ?? 0) + (this.status()?.unreadable.mfa ?? 0) + (this.status()?.unreadable.telephony ?? 0) + (this.status()?.unreadable.whatsapp ?? 0));
 
   constructor() {
     this.api.status().subscribe((s) => this.status.set(s));

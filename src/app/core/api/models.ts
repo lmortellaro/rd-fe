@@ -1446,8 +1446,8 @@ export interface EncryptionStatus {
   keyId: string;
   developmentKey: boolean;
   previousKeys: number;
-  pending: { mailAccounts: number; mfa: number; telephony?: number };
-  unreadable: { mailAccounts: number; mfa: number; telephony?: number };
+  pending: { mailAccounts: number; mfa: number; telephony?: number; whatsapp?: number };
+  unreadable: { mailAccounts: number; mfa: number; telephony?: number; whatsapp?: number };
 }
 
 /** Conservazione dei dati (D36). */
@@ -1589,7 +1589,8 @@ export interface WhatsappOption {
 
 export interface WhatsappStatus {
   ready: boolean;
-  mode: 'twilio' | 'fake';
+  /** meta: Cloud API ufficiale (13d); twilio: fino a 13c; fake: simulatore. */
+  mode: 'meta' | 'twilio' | 'fake';
   enabled: boolean;
   senderNumber: string;
   /** Conversazioni aperte con messaggi non letti. */
@@ -1599,7 +1600,27 @@ export interface WhatsappStatus {
 export interface WhatsappConfig {
   accountConfigured: boolean;
   webhooks: { incoming: string; status: string };
+  /** Cloud API di Meta (13d): i segreti non tornano mai, solo se sono impostati. */
+  phoneNumberId: string | null;
+  wabaId: string | null;
+  accessTokenSet: boolean;
+  appSecretSet: boolean;
+  verifyToken: string | null;
+  apiVersion: string;
+  complete: boolean;
+  callbackUrl: string;
 }
+
+export interface WhatsappConfigUpdate {
+  phoneNumberId?: string | null;
+  wabaId?: string | null;
+  accessToken?: string;
+  appSecret?: string;
+  verifyToken?: string;
+  apiVersion?: string;
+}
+
+export type WhatsappTemplateCategory = 'UTILITY' | 'MARKETING';
 
 export type WhatsappQueue = 'mine' | 'department' | 'unassigned' | 'all';
 export type WhatsappConversationStatus = 'OPEN' | 'CLOSED';
@@ -1683,7 +1704,7 @@ export interface WhatsappTemplate {
   code: string;
   name: string;
   purpose: WhatsappTemplatePurpose;
-  /** HX… del contenuto approvato su Twilio. */
+  /** HX… del contenuto approvato su Twilio (fino a 13c, non più usato). */
   contentSid: string | null;
   /** Testo con {{1}}, {{2}}…: ogni segnaposto prende il dato in `variables` alla stessa posizione. */
   body: string;
@@ -1691,9 +1712,16 @@ export interface WhatsappTemplate {
   replyDepartment: Department | null;
   active: boolean;
   updatedAt: string;
+  /** Su Meta (13d): nome, lingua, categoria; stato di approvazione (APPROVED, PENDING, REJECTED, …). */
+  metaName: string | null;
+  language: string;
+  category: WhatsappTemplateCategory;
+  metaStatus: string | null;
+  metaRejectedReason: string | null;
+  metaCheckedAt: string | null;
 }
 
-export type WhatsappTemplateInput = Omit<WhatsappTemplate, 'id' | 'updatedAt'>;
+export type WhatsappTemplateInput = Omit<WhatsappTemplate, 'id' | 'updatedAt' | 'metaStatus' | 'metaRejectedReason' | 'metaCheckedAt'>;
 
 export interface WhatsappTemplateVariable {
   key: string;

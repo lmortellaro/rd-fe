@@ -91,7 +91,7 @@ export class WhatsappSimulator {
     inject(SettingsApi).get().subscribe((s) => this.button.set(s.values['whatsapp.menu_button']));
   }
 
-  /** Il cliente tocca una voce: Twilio manda l'id della voce e il titolo come testo. */
+  /** Il cliente tocca una voce: Meta manda l'id della voce e il titolo come testo. */
   protected tap(o: WhatsappOption) {
     this.deliver({ from: this.from.trim(), profileName: this.profileName.trim() || undefined, body: o.title, choiceId: o.id }, `Toccato “${o.title}”`);
   }

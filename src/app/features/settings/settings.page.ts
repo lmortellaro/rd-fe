@@ -30,9 +30,9 @@ import { TelephonyCredentials } from './telephony-credentials';
 import { TelephonySimulator } from './telephony-simulator';
 import { WhatsappSimulator } from './whatsapp-simulator';
 import { WhatsappTemplatesAdmin } from './whatsapp-templates-admin';
-import { WhatsappApi } from '../../core/api/whatsapp.api';
+import { WhatsappMetaCredentials } from './whatsapp-meta-credentials';
 import { WhatsappService } from '../../core/whatsapp/whatsapp.service';
-import type { WhatsappConfig, WhatsappOption } from '../../core/api/models';
+import type { WhatsappOption } from '../../core/api/models';
 import { WhatsappOptions } from '../../shared/whatsapp-options';
 import { SoftphoneService } from '../../core/telephony/softphone.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -110,7 +110,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     EncryptionStatusPanel,
     TelephonyCredentials,
     TelephonySimulator,
-    WhatsappSimulator, WhatsappTemplatesAdmin,
+    WhatsappSimulator, WhatsappTemplatesAdmin, WhatsappMetaCredentials,
     WhatsappOptions,
   ],
   templateUrl: './settings.page.html',
@@ -162,7 +162,6 @@ export class SettingsPage {
   protected readonly digitOptions = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => ({ value: d, label: d }));
   protected readonly activityTypes = signal<ActivityType[]>([]);
   protected readonly wa = inject(WhatsappService);
-  protected readonly waConfig = signal<WhatsappConfig | null>(null);
 
   protected readonly kindLabels = MAIL_ACCOUNT_KIND_LABELS as Record<string, string>;
   protected readonly purposeLabels = MAIL_ACCOUNT_PURPOSE_LABELS as Record<string, string>;
@@ -191,7 +190,6 @@ export class SettingsPage {
     this.loadAccounts();
     if (this.auth.can('telephony.manage')) this.workLogs.types().subscribe((t) => this.activityTypes.set(t));
     if (this.auth.can('whatsapp.manage')) {
-      inject(WhatsappApi).config().subscribe((c) => this.waConfig.set(c));
       this.wa.refresh();
     }
   }
@@ -292,10 +290,6 @@ export class SettingsPage {
   protected waHiddenDepartments(): string {
     const shown = new Set((this.form['whatsapp.menu'] ?? []).map((i) => i.department));
     return this.departmentOptions.filter((d) => !shown.has(d.value)).map((d) => d.label).join(', ');
-  }
-
-  protected copy(text: string) {
-    void navigator.clipboard.writeText(text).then(() => this.messages.add({ severity: 'success', summary: 'Copiato' }));
   }
 
   // ── Caselle ──

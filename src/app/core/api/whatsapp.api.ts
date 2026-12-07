@@ -5,6 +5,7 @@ import type {
   DocumentPlacement,
   Page,
   WhatsappConfig,
+  WhatsappConfigUpdate,
   WhatsappConversation,
   WhatsappConversationsQuery,
   WhatsappFakeInbound,
@@ -33,6 +34,17 @@ export class WhatsappApi {
   }
   config() {
     return this.http.get<WhatsappConfig>(`${BASE}/config`);
+  }
+  updateConfig(body: WhatsappConfigUpdate) {
+    return this.http.put<WhatsappConfig>(`${BASE}/config`, body);
+  }
+  /** Invia il modello a Meta per l'approvazione. */
+  submitTemplate(id: string) {
+    return this.http.post<WhatsappTemplate>(`${BASE}/templates/${id}/submit`, {});
+  }
+  /** Rilegge da Meta lo stato di approvazione dei modelli. */
+  syncTemplates() {
+    return this.http.post<WhatsappTemplate[]>(`${BASE}/templates/sync`, {});
   }
   conversations(query: WhatsappConversationsQuery) {
     return this.http.get<Page<WhatsappConversation>>(`${BASE}/conversations`, { params: toParams(query) });
