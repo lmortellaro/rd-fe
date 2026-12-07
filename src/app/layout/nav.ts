@@ -25,6 +25,7 @@ export const NAV: NavSection[] = [
       { label: 'Contratti', icon: 'pi pi-file-edit', link: '/contratti', permission: 'contracts.read' },
       { label: 'Posizioni', icon: 'pi pi-briefcase', link: '/posizioni', permission: 'positions.read' },
       { label: 'Agenda', icon: 'pi pi-calendar', link: '/agenda', permission: 'agenda.read', badge: 'agenda' },
+      { label: 'Telefonate', icon: 'pi pi-phone', link: '/telefonate', permission: 'telephony.use' },
       { label: 'Posta PEC', icon: 'pi pi-envelope', link: '/pec', permission: 'pec.read', badge: 'pec' },
     ],
   },

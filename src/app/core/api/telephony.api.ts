@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { CallSummary, FakeCallState, TelephonyConfig, TelephonyConfigUpdate, TelephonyStatus, VoiceToken } from './models';
+import { toParams } from './http-params';
+import type { CallSummary, CallsQuery, Page, FakeCallState, TelephonyConfig, TelephonyConfigUpdate, TelephonyStatus, VoiceToken } from './models';
 
 export const FAKE_EVENTS_URL = '/api/v1/telephony/fake/events';
 
@@ -27,6 +28,9 @@ export class TelephonyApi {
     return this.http.put<TelephonyConfig>('/api/v1/telephony/config', body);
   }
 
+  calls(query: CallsQuery) {
+    return this.http.get<Page<CallSummary>>('/api/v1/telephony/calls', { params: toParams(query) });
+  }
   call(id: string) {
     return this.http.get<CallSummary>(`/api/v1/telephony/calls/${id}`);
   }

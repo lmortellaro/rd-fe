@@ -1520,6 +1520,22 @@ export interface CallSummary {
   durationSeconds: number | null;
   agendaTaskId: string | null;
   workLogId: string | null;
+  /** Nell'elenco: cosa si è registrato a fine chiamata. */
+  workLog?: { description: string | null; minutes: number } | null;
+}
+
+export interface CallsQuery {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  direction?: CallDirection;
+  /** Più esiti separati da virgola. */
+  status?: string;
+  department?: Department;
+  userId?: string;
+  clientId?: string;
+  from?: string;
+  to?: string;
 }
 
 export interface FakeCallState {

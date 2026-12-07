@@ -37,9 +37,10 @@ import { PositionRef } from '../../shared/position-ref';
  * la struttura resta stabile per chi la usa ogni giorno.
  */
 import { CallButton } from '../../shared/call-button';
+import { CallLog } from '../../shared/call-log';
 @Component({
   selector: 'app-client-detail',
-  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog, CallButton],
+  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog, CallButton, CallLog],
   templateUrl: './client-detail.page.html',
   styles: `
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }

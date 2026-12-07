@@ -1,4 +1,5 @@
 import type {
+  CallStatus,
   AgendaPriority,
   AgendaRule,
   AgendaStatus,
@@ -446,3 +447,32 @@ export const AGENDA_RULE_LABELS: Record<AgendaRule, string> = {
   RATA_ACCORDO: "Rata dell'accordo",
   LAVORAZIONE_LEGALE: 'Lavorazione legale in scadenza',
 };
+
+// Fase 12
+export const CALL_STATUS_LABELS: Record<CallStatus, string> = {
+  IVR: 'Al menu',
+  RINGING: 'Squilla',
+  IN_PROGRESS: 'In corso',
+  COMPLETED: 'Risposta',
+  NO_ANSWER: 'Senza risposta',
+  ABANDONED: 'Riagganciata',
+  BUSY: 'Occupato',
+  FAILED: 'Non riuscita',
+};
+export const CALL_STATUS_SEVERITY: Record<CallStatus, 'success' | 'info' | 'warn' | 'danger' | 'secondary'> = {
+  IVR: 'info',
+  RINGING: 'info',
+  IN_PROGRESS: 'info',
+  COMPLETED: 'success',
+  NO_ANSWER: 'danger',
+  ABANDONED: 'danger',
+  BUSY: 'warn',
+  FAILED: 'secondary',
+};
+/** Filtro per esito: raggruppa gli stati come li pensa chi lavora. */
+export const CALL_OUTCOME_OPTIONS = [
+  { label: 'Risposte', value: 'COMPLETED' },
+  { label: 'Perse', value: 'NO_ANSWER,ABANDONED' },
+  { label: 'Occupato o non riuscite', value: 'BUSY,FAILED' },
+  { label: 'In corso', value: 'IVR,RINGING,IN_PROGRESS' },
+];

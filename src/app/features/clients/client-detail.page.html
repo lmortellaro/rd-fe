@@ -54,6 +54,9 @@
       @if (auth.can('worklogs.read')) {
         <p-tab value="lavorazioni"><i class="pi pi-stopwatch"></i> Lavorazioni</p-tab>
       }
+      @if (auth.can('telephony.use')) {
+        <p-tab value="telefonate"><i class="pi pi-phone"></i> Telefonate</p-tab>
+      }
       @for (t of upcomingTabs; track t.value) {
         <p-tab [value]="t.value" [disabled]="true"><i [class]="t.icon"></i> {{ t.label }}</p-tab>
       }
@@ -195,6 +198,15 @@
         <p-tabpanel value="lavorazioni">
           @defer (on viewport) {
             <app-work-logs-panel [scope]="{ clientId: c.id }" [target]="c.displayName + ' (tutte le pratiche)'" />
+          } @placeholder {
+            <div></div>
+          }
+        </p-tabpanel>
+      }
+      @if (auth.can('telephony.use')) {
+        <p-tabpanel value="telefonate">
+          @defer (on viewport) {
+            <app-call-log [clientId]="c.id" />
           } @placeholder {
             <div></div>
           }

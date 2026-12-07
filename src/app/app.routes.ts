@@ -62,6 +62,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/legal/legal.routes').then((m) => m.LEGAL_ROUTES),
       },
       {
+        path: 'telefonate',
+        canActivate: [permissionGuard('telephony.use')],
+        loadComponent: () => import('./features/telephony/calls.page').then((m) => m.CallsPage),
+        title: 'Telefonate',
+      },
+      {
         path: 'agenda',
         canActivate: [permissionGuard('agenda.read')],
         loadComponent: () => import('./features/agenda/agenda.page').then((m) => m.AgendaPage),
