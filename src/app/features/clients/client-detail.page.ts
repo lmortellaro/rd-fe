@@ -39,11 +39,14 @@ import { PositionRef } from '../../shared/position-ref';
 import { CallButton } from '../../shared/call-button';
 import { CallLog } from '../../shared/call-log';
 import { WhatsappInbox } from '../../shared/whatsapp-inbox';
+import { WhatsappTemplateDialog } from '../../shared/whatsapp-template-dialog';
 @Component({
   selector: 'app-client-detail',
-  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog, CallButton, CallLog, WhatsappInbox],
+  imports: [PositionRef, DatePipe, RouterLink, Button, Tag, TableModule, Tabs, TabList, Tab, TabPanels, TabPanel, PageHeader, DashPipe, EurPipe, ClientDocuments, WorkLogsPanel, ClientSituationPanel, AnonymizeDialog, CallButton, CallLog, WhatsappInbox, WhatsappTemplateDialog],
   templateUrl: './client-detail.page.html',
   styles: `
+    .wa-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; font-size: 0.9rem; }
+    .wa-bar .consent-ok { color: var(--p-green-600); }
     .badges { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
     .placeholder { padding: 2rem; text-align: center; }
     .num { text-align: right; }
@@ -75,6 +78,8 @@ export class ClientDetailPage {
   });
   protected readonly notFound = signal(false);
   protected readonly anonymizing = signal(false);
+  protected readonly waTemplateOpen = signal(false);
+  protected readonly waOpenId = signal<string | null>(null);
   protected readonly history = signal<AuditItem[]>([]);
   protected readonly actionLabels = AUDIT_ACTION_LABELS;
   protected readonly contracts = signal<ContractListItem[]>([]);

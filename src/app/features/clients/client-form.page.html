@@ -100,6 +100,14 @@
       <input pInputText id="pec" formControlName="pec" type="email" />
       @if (invalid('pec')) { <span class="error">PEC non valida</span> }
     </div>
+    <div class="field span-6 consent">
+      <label for="wa-consent">WhatsApp</label>
+      <div class="toggle-row">
+        <p-toggleswitch inputId="wa-consent" formControlName="whatsappConsent" />
+        <span>Il cliente acconsente a ricevere messaggi WhatsApp (avvisi di appuntamento, solleciti, comunicazioni sulla pratica)</span>
+      </div>
+      <small class="muted">Senza consenso non partono messaggi automatici e non si può scrivere per primi.</small>
+    </div>
 
     <div class="form-section-title">{{ kind() === 'PF' ? 'Residenza' : 'Sede legale' }}</div>
     <div class="field span-6">

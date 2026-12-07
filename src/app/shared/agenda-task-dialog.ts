@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -9,6 +10,7 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { AdminApi } from '../core/api/admin.api';
 import { AgendaApi } from '../core/api/agenda.api';
 import { AgendaCountersService } from '../core/api/agenda-counters.service';
@@ -34,7 +36,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Nuova attività in agenda, o modifica di una aperta. */
 @Component({
   selector: 'app-agenda-task-dialog',
-  imports: [FormsModule, Button, DatePicker, Dialog, InputText, Message, Select, SelectButton, Textarea],
+  imports: [DatePipe, FormsModule, Button, DatePicker, Dialog, InputText, Message, Select, SelectButton, Textarea, ToggleSwitch],
   template: `
     <p-dialog
       [header]="task() ? 'Modifica attività' : 'Nuova attività'"
@@ -80,6 +82,23 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
           <label>Priorità</label>
           <p-selectbutton [options]="priorities" optionLabel="label" optionValue="value" [(ngModel)]="priority" [allowEmpty]="false" />
         </div>
+        @if (hasClient() && canWhatsapp) {
+          <div class="field wa">
+            <div class="toggle-row">
+              <p-toggleswitch inputId="ag-wa" [(ngModel)]="whatsappNotify" />
+              <label for="ag-wa"><i class="pi pi-whatsapp"></i> Avvisa il cliente su WhatsApp</label>
+            </div>
+            <small class="muted">
+              Appuntamento col cliente: conferma subito (e di nuovo se cambi giorno o ora) e promemoria il giorno prima.
+              @if (task()?.whatsapp?.noticeSentAt; as at) {
+                Ultimo avviso {{ at | date: 'dd/MM HH:mm' }}.
+              }
+              @if (task()?.whatsapp?.reminderSentAt; as at) {
+                Promemoria inviato {{ at | date: 'dd/MM HH:mm' }}.
+              }
+            </small>
+          </div>
+        }
         <div class="field">
           <label for="ag-desc">Note</label>
           <textarea pTextarea id="ag-desc" rows="3" [(ngModel)]="description" [fluid]="true"></textarea>
@@ -90,6 +109,11 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
         <p-button [label]="task() ? 'Salva' : 'Aggiungi'" icon="pi pi-check" [disabled]="!title.trim() || !date" [loading]="busy()" (onClick)="save()" />
       </ng-template>
     </p-dialog>
+  `,
+  styles: `
+    .toggle-row { display: flex; align-items: center; gap: 0.6rem; }
+    .toggle-row label { font-weight: 500; }
+    .wa .pi-whatsapp { color: var(--p-green-600); }
   `,
 })
 export class AgendaTaskDialog {
@@ -117,6 +141,9 @@ export class AgendaTaskDialog {
   protected date: Date | null = null;
   protected time = '';
   protected priority: AgendaPriority = 'NORMALE';
+  protected whatsappNotify = false;
+  protected readonly hasClient = signal(false);
+  protected readonly canWhatsapp = this.auth.can('whatsapp.use');
   /** `user:<id>` oppure `dep:<reparto>`. */
   protected assignee = '';
 
@@ -146,6 +173,8 @@ export class AgendaTaskDialog {
     this.date = fromIsoDate(t?.dueDate ?? day) ?? new Date();
     this.time = t?.dueTime ?? '';
     this.priority = t?.priority ?? 'NORMALE';
+    this.whatsappNotify = t?.whatsapp?.notify ?? false;
+    this.hasClient.set(t ? !!t.client : !!(links?.clientId || links?.contractId || links?.positionId || links?.legalCaseId));
     this.assignee = t ? (t.assignee ? `user:${t.assignee.id}` : `dep:${t.department}`) : `user:${this.auth.user()?.id}`;
     const linked = t ? [t.client?.name, t.position?.code ?? t.contract?.number ?? t.legalCase?.code].filter(Boolean).join(' · ') : (links?.label ?? '');
     this.linkLabel.set(linked || null);
@@ -163,6 +192,7 @@ export class AgendaTaskDialog {
       priority: this.priority,
       assigneeUserId: kind === 'user' ? value : null,
       assigneeDepartment: kind === 'dep' ? (value as Department) : null,
+      ...(this.hasClient() && this.canWhatsapp ? { whatsappNotify: this.whatsappNotify } : {}),
     };
     const t = this.task();
     const l = this.links();

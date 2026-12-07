@@ -23,11 +23,12 @@ import { apiErrorMessage } from '../core/http/api.interceptor';
 import { WhatsappService } from '../core/whatsapp/whatsapp.service';
 import { WhatsappLightbox } from './whatsapp-lightbox';
 import { WhatsappOptions } from './whatsapp-options';
+import { WhatsappTemplateDialog } from './whatsapp-template-dialog';
 
 /** Una chat WhatsApp: messaggi, allegati, risposta, presa in carico, passaggi, cliente abbinato (D38). */
 @Component({
   selector: 'app-whatsapp-chat',
-  imports: [DatePipe, FormsModule, RouterLink, AutoComplete, Button, Dialog, Message, Select, SelectButton, Tag, Textarea, Tooltip, WhatsappLightbox, WhatsappOptions],
+  imports: [DatePipe, FormsModule, RouterLink, AutoComplete, Button, Dialog, Message, Select, SelectButton, Tag, Textarea, Tooltip, WhatsappLightbox, WhatsappOptions, WhatsappTemplateDialog],
   template: `
     @if (conv(); as c) {
       <header class="head">
@@ -93,9 +94,9 @@ import { WhatsappOptions } from './whatsapp-options';
           } @else {
             <div class="bubble" [class.in]="m.kind === 'INBOUND'" [class.out]="m.kind === 'OUTBOUND'" [class.bot]="m.kind === 'BOT'" [class.failed]="m.status === 'FAILED'">
               @if (m.kind === 'BOT') {
-                <div class="by"><i class="pi pi-sparkles"></i> Risposta automatica</div>
+                <div class="by"><i class="pi pi-sparkles"></i> {{ m.template ? 'Messaggio automatico · ' + m.template.name : 'Risposta automatica' }}</div>
               } @else if (m.kind === 'OUTBOUND' && m.user) {
-                <div class="by">{{ m.user.name }}</div>
+                <div class="by">{{ m.user.name }}@if (m.template) {<span class="tpl"> · modello “{{ m.template.name }}”</span>}</div>
               }
               @if (m.media.length) {
                 <div class="media">
@@ -154,17 +155,23 @@ import { WhatsappOptions } from './whatsapp-options';
           <div class="window muted"><i class="pi pi-clock"></i> Puoi scrivere liberamente fino alle {{ c.windowOpenUntil | date: 'HH:mm' }}{{ windowDay() }}</div>
           <div class="row">
             <textarea pTextarea [(ngModel)]="draft" [autoResize]="true" rows="1" placeholder="Scrivi un messaggio… (Invio per mandare, Maiusc+Invio per andare a capo)" (keydown.enter)="enter($event)" [disabled]="sending()"></textarea>
+            <p-button icon="pi pi-file-edit" severity="secondary" [outlined]="true" (onClick)="templateOpen.set(true)" ariaLabel="Invia un modello" pTooltip="Invia un modello" tooltipPosition="top" />
             <p-button icon="pi pi-send" [loading]="sending()" [disabled]="!draft.trim()" (onClick)="send()" ariaLabel="Invia" />
           </div>
           @if (!c.assignedUser) {
             <div class="hint muted">Rispondendo la prendi in carico.</div>
           }
         } @else {
-          <p-message severity="secondary" icon="pi pi-lock">
-            Sono passate più di 24 ore dall’ultimo messaggio del cliente: WhatsApp permette solo l’invio di un modello approvato.
-          </p-message>
+          <div class="closed">
+            <p-message severity="secondary" icon="pi pi-lock">
+              {{ c.windowOpenUntil ? 'Sono passate più di 24 ore dall’ultimo messaggio del cliente' : 'Il cliente non ci ha ancora scritto' }}: WhatsApp permette solo l’invio di un modello approvato.
+            </p-message>
+            <p-button label="Invia un modello" icon="pi pi-file-edit" (onClick)="templateOpen.set(true)" />
+          </div>
         }
       </footer>
+
+      <app-whatsapp-template-dialog [(visible)]="templateOpen" [conversationId]="c.id" (sent)="reload()" />
 
       <app-whatsapp-lightbox [(mediaId)]="lightbox" [all]="allMedia()" [clientId]="c.client?.id ?? null" (cataloged)="mediaCataloged($event)" />
 
@@ -269,6 +276,9 @@ import { WhatsappOptions } from './whatsapp-options';
     .composer { border-top: 1px solid var(--p-surface-200); padding: 0.6rem 1rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
     .composer .row { display: flex; gap: 0.5rem; align-items: flex-end; }
     .composer textarea { flex: 1; max-height: 10rem; }
+    .composer .closed { display: flex; gap: 0.75rem; align-items: center; }
+    .composer .closed p-message { flex: 1; }
+    .by .tpl { font-weight: 400; color: var(--p-text-muted-color); }
     .window, .hint { font-size: 0.75rem; }
     .placeholder { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; align-items: center; justify-content: center; }
     .placeholder i { font-size: 2.5rem; color: var(--p-surface-400); }
@@ -303,6 +313,7 @@ export class WhatsappChat {
   });
   private readonly now = signal(Date.now());
   protected draft = '';
+  protected readonly templateOpen = signal(false);
 
   protected readonly me = this.auth.user()?.id;
   protected readonly viewAll = this.auth.can('whatsapp.view_all');
@@ -355,7 +366,7 @@ export class WhatsappChat {
   }
 
   /** Aggiornamento in diretta: conversazione e ultimi messaggi. */
-  private reload() {
+  protected reload() {
     const id = this.conversationId();
     if (!id) return;
     this.api.conversation(id).subscribe({

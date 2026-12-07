@@ -10,6 +10,7 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { AdminApi } from '../../core/api/admin.api';
 import { ClientsApi, type ClientPayload } from '../../core/api/clients.api';
 import type { ClientDetail, ClientKind, ClientListItem, UserOption } from '../../core/api/models';
@@ -28,7 +29,8 @@ function toIsoDate(d: Date | null): string | null {
 
 @Component({
   selector: 'app-client-form',
-  imports: [ReactiveFormsModule, PageHeader, Button, InputText, Select, SelectButton, DatePicker, Textarea, AutoComplete, Message],
+  imports: [ReactiveFormsModule, PageHeader, Button, InputText, Select, SelectButton, DatePicker, Textarea, AutoComplete, Message, ToggleSwitch],
+  styles: `.toggle-row { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; }`,
   templateUrl: './client-form.page.html',
 })
 export class ClientFormPage {
@@ -80,6 +82,7 @@ export class ClientFormPage {
     country: ['IT'],
     ownerUserId: this.fb.control<string | null>(null),
     notes: [''],
+    whatsappConsent: this.fb.nonNullable.control(false),
   });
 
   protected readonly kind = signal<ClientKind>('PF');
@@ -134,6 +137,7 @@ export class ClientFormPage {
       country: c.country,
       ownerUserId: c.owner?.id ?? null,
       notes: c.notes ?? '',
+      whatsappConsent: c.whatsappConsent,
     });
   }
 
@@ -165,6 +169,7 @@ export class ClientFormPage {
       country: (empty(v.country) ?? 'IT').toUpperCase(),
       ownerUserId: v.ownerUserId,
       notes: empty(v.notes),
+      whatsappConsent: v.whatsappConsent,
     };
     const specific: ClientPayload =
       v.kind === 'PF'

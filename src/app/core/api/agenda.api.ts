@@ -26,6 +26,8 @@ export interface AgendaTaskInput {
   contractId?: string | null;
   positionId?: string | null;
   legalCaseId?: string | null;
+  /** Appuntamento col cliente: avviso su WhatsApp subito e promemoria il giorno prima. */
+  whatsappNotify?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -29,6 +29,7 @@ import { EncryptionStatusPanel } from './encryption-status';
 import { TelephonyCredentials } from './telephony-credentials';
 import { TelephonySimulator } from './telephony-simulator';
 import { WhatsappSimulator } from './whatsapp-simulator';
+import { WhatsappTemplatesAdmin } from './whatsapp-templates-admin';
 import { WhatsappApi } from '../../core/api/whatsapp.api';
 import { WhatsappService } from '../../core/whatsapp/whatsapp.service';
 import type { WhatsappConfig, WhatsappOption } from '../../core/api/models';
@@ -73,6 +74,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     'whatsapp.routed_message',
     'whatsapp.invalid_choice_message',
     'whatsapp.reply_routing_days',
+    'whatsapp.reminder_time',
   ],
   azienda: ['company.name', 'company.vat_number', 'company.address', 'company.email', 'company.phone', 'company.iban', 'company.email_signature'],
 };
@@ -108,7 +110,7 @@ const SECTION_KEYS: Record<Exclude<SettingsTab, 'caselle' | 'documenti' | 'lavor
     EncryptionStatusPanel,
     TelephonyCredentials,
     TelephonySimulator,
-    WhatsappSimulator,
+    WhatsappSimulator, WhatsappTemplatesAdmin,
     WhatsappOptions,
   ],
   templateUrl: './settings.page.html',

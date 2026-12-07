@@ -177,6 +177,9 @@ export interface ClientDetail extends ClientListItem {
   zip: string | null;
   country: string;
   notes: string | null;
+  /** Consenso a ricevere messaggi WhatsApp da noi (13c). */
+  whatsappConsent: boolean;
+  whatsappConsentAt: string | null;
   updatedAt: string;
 }
 
@@ -618,6 +621,7 @@ export interface SettingValues {
   'whatsapp.routed_message': string;
   'whatsapp.invalid_choice_message': string;
   'whatsapp.reply_routing_days': number;
+  'whatsapp.reminder_time': string;
   'company.name': string;
   'company.vat_number': string;
   'company.address': string;
@@ -827,6 +831,8 @@ export interface DunningNoticeItem {
   email: { id: string; status: string; to: string | null; error: string | null } | null;
   /** Fase 6: la PEC del sollecito, se inviato via PEC. */
   pec?: { id: string; status: PecStatus; to: string[]; error: string | null } | null;
+  /** 13c: il messaggio WhatsApp mandato insieme, se il cliente ha dato il consenso. */
+  whatsapp?: { id: string; conversationId: string; status: WhatsappMessageStatus; error: string | null } | null;
   createdAt: string;
 }
 
@@ -1247,6 +1253,8 @@ export interface AgendaTaskItem {
   createdBy: { id: string; name: string } | null;
   createdAt: string;
   canEdit: boolean;
+  /** Avvisi WhatsApp dell'appuntamento (13c). */
+  whatsapp: { notify: boolean; noticeSentAt: string | null; reminderSentAt: string | null };
 }
 
 export interface AgendaCounters {
@@ -1645,6 +1653,8 @@ export interface WhatsappMessage {
   errorText: string | null;
   /** Voci cliccabili del menu (messaggi del bot). */
   options: WhatsappOption[] | null;
+  /** Messaggio da modello (13c). */
+  template?: { id: string; name: string } | null;
   media: WhatsappMedia[];
 }
 
@@ -1663,3 +1673,42 @@ export interface WhatsappFakeInbound {
   media?: { filename: string; mime: string; base64: string }[];
 }
 
+
+// ── 13c: modelli WhatsApp ──
+
+export type WhatsappTemplatePurpose = 'MANUAL' | 'APPOINTMENT' | 'APPOINTMENT_REMINDER' | 'DUNNING';
+
+export interface WhatsappTemplate {
+  id: string;
+  code: string;
+  name: string;
+  purpose: WhatsappTemplatePurpose;
+  /** HX… del contenuto approvato su Twilio. */
+  contentSid: string | null;
+  /** Testo con {{1}}, {{2}}…: ogni segnaposto prende il dato in `variables` alla stessa posizione. */
+  body: string;
+  variables: string[];
+  replyDepartment: Department | null;
+  active: boolean;
+  updatedAt: string;
+}
+
+export type WhatsappTemplateInput = Omit<WhatsappTemplate, 'id' | 'updatedAt'>;
+
+export interface WhatsappTemplateVariable {
+  key: string;
+  label: string;
+}
+
+export interface WhatsappTemplatePreview {
+  values: Record<string, string>;
+  text: string;
+  problem: string | null;
+}
+
+export interface WhatsappTemplateSent {
+  conversationId: string;
+  messageId: string;
+  /** Null se, dopo l'invio, la conversazione non è più visibile a chi ha inviato (es. va a un altro reparto). */
+  conversation: WhatsappConversation | null;
+}

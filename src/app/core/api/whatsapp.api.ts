@@ -11,6 +11,11 @@ import type {
   WhatsappMedia,
   WhatsappMessage,
   WhatsappStatus,
+  WhatsappTemplate,
+  WhatsappTemplateInput,
+  WhatsappTemplatePreview,
+  WhatsappTemplateSent,
+  WhatsappTemplateVariable,
   WhatsappTransfer,
 } from './models';
 
@@ -64,6 +69,24 @@ export class WhatsappApi {
   }
   catalog(mediaId: string, body: DocumentPlacement) {
     return this.http.post<WhatsappMedia>(`${BASE}/media/${mediaId}/catalog`, body);
+  }
+  templates() {
+    return this.http.get<WhatsappTemplate[]>(`${BASE}/templates`);
+  }
+  templateVariables() {
+    return this.http.get<WhatsappTemplateVariable[]>(`${BASE}/template-variables`);
+  }
+  createTemplate(body: WhatsappTemplateInput) {
+    return this.http.post<WhatsappTemplate>(`${BASE}/templates`, body);
+  }
+  updateTemplate(id: string, body: Partial<WhatsappTemplateInput>) {
+    return this.http.put<WhatsappTemplate>(`${BASE}/templates/${id}`, body);
+  }
+  previewTemplate(id: string, target: { conversationId?: string; clientId?: string }) {
+    return this.http.post<WhatsappTemplatePreview>(`${BASE}/templates/${id}/preview`, target);
+  }
+  sendTemplate(body: { templateId: string; conversationId?: string; clientId?: string; values: Record<string, string> }) {
+    return this.http.post<WhatsappTemplateSent>(`${BASE}/send-template`, body);
   }
   fakeInbound(body: WhatsappFakeInbound) {
     return this.http.post<void>(`${BASE}/fake/inbound`, body);

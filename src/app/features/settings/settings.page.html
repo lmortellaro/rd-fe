@@ -396,8 +396,18 @@
                 <div class="field span-6 muted hint" style="align-self: end">
                   Per questi giorni, chi risponde a un messaggio automatico (es. un sollecito) va dritto al reparto che l’ha mandato, senza menu.
                 </div>
+                <div class="field span-6">
+                  <label for="s-wa-reminder">Promemoria degli appuntamenti</label>
+                  <input pInputText id="s-wa-reminder" [(ngModel)]="form['whatsapp.reminder_time']" maxlength="5" placeholder="HH:MM" />
+                </div>
+                <div class="field span-6 muted hint" style="align-self: end">
+                  Dopo quest’ora parte il promemoria per gli appuntamenti del giorno dopo con l’avviso WhatsApp attivo.
+                </div>
               </div>
               <div class="actions"><p-button label="Salva" icon="pi pi-check" [loading]="saving() === 'whatsapp'" (onClick)="save('whatsapp')" /></div>
+
+              <hr class="sep" />
+              <app-whatsapp-templates-admin />
 
               @if (waConfig(); as cfg) {
                 <hr class="sep" />

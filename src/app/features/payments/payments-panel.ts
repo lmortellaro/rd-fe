@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -29,7 +30,7 @@ import { RescheduleDialog } from './reschedule-dialog';
 /** Scheda "Pagamenti" del contratto: riepilogo, incassi e rimborsi, storni. */
 @Component({
   selector: 'app-payments-panel',
-  imports: [DatePipe, FormsModule, Button, Dialog, Message, TableModule, Tag, Textarea, Tooltip, EurPipe, RecordPaymentDialog, RescheduleDialog],
+  imports: [DatePipe, FormsModule, RouterLink, Button, Dialog, Message, TableModule, Tag, Textarea, Tooltip, EurPipe, RecordPaymentDialog, RescheduleDialog],
   template: `
     @if (summary(); as s) {
       <div class="cards">
@@ -145,6 +146,7 @@ import { RescheduleDialog } from './reschedule-dialog';
           <th class="num">Scaduto</th>
           <th>Canale</th>
           <th>Email</th>
+          <th>WhatsApp</th>
         </tr>
       </ng-template>
       <ng-template #body let-n>
@@ -169,10 +171,19 @@ import { RescheduleDialog } from './reschedule-dialog';
               <span class="muted">—</span>
             }
           </td>
+          <td class="small">
+            @if (n.whatsapp; as w) {
+              <a [routerLink]="['/whatsapp']" [queryParams]="{ apri: w.conversationId }" class="wa-link">
+                <p-tag [value]="L.wa[w.status] ?? w.status" [severity]="$any(L.waSev[w.status] ?? 'secondary')" [pTooltip]="w.error ?? 'Apri la chat'" icon="pi pi-whatsapp" />
+              </a>
+            } @else {
+              <span class="muted" pTooltip="Il cliente non ha dato il consenso WhatsApp, non ha il cellulare o WhatsApp non è attivo">—</span>
+            }
+          </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr><td colspan="7" class="muted">Nessun sollecito inviato</td></tr>
+        <tr><td colspan="8" class="muted">Nessun sollecito inviato</td></tr>
       </ng-template>
     </p-table>
 
@@ -227,6 +238,8 @@ export class PaymentsPanel {
   readonly changed = output<void>();
 
   protected readonly L = {
+    wa: { QUEUED: 'In coda', SENT: 'Inviato', DELIVERED: 'Consegnato', READ: 'Letto', FAILED: 'Non consegnato', RECEIVED: 'Ricevuto' } as Record<string, string>,
+    waSev: { QUEUED: 'secondary', SENT: 'info', DELIVERED: 'success', READ: 'success', FAILED: 'danger' } as Record<string, string>,
     pay: PAYMENT_STATUS_LABELS as Record<string, string>,
     paySev: PAYMENT_STATUS_SEVERITY as Record<string, string>,
     method: PAYMENT_METHOD_LABELS as Record<string, string>,

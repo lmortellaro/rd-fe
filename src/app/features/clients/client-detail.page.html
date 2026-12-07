@@ -97,6 +97,7 @@
           <div><dt>Telefono</dt><dd>{{ c.phone | dash }} <app-call-button [number]="c.phone" [client]="callee()" /></dd></div>
           <div><dt>Email</dt><dd>{{ c.email | dash }}</dd></div>
           <div><dt>PEC</dt><dd>{{ c.pec | dash }}</dd></div>
+          <div><dt>Consenso WhatsApp</dt><dd>{{ c.whatsappConsent ? 'Sì' + (c.whatsappConsentAt ? ', dal ' + (c.whatsappConsentAt | date: 'dd/MM/yyyy') : '') : 'No' }}</dd></div>
           <div>
             <dt>{{ c.kind === 'PF' ? 'Residenza' : 'Sede legale' }}</dt>
             <dd>
@@ -218,7 +219,16 @@
       @if (auth.can('whatsapp.use')) {
         <p-tabpanel value="whatsapp">
           @defer (on viewport) {
-            <app-whatsapp-inbox [clientId]="c.id" />
+            <div class="wa-bar">
+              @if (c.whatsappConsent) {
+                <span class="muted"><i class="pi pi-check-circle consent-ok"></i> Consenso a ricevere messaggi WhatsApp{{ c.whatsappConsentAt ? ' dal ' + (c.whatsappConsentAt | date: 'dd/MM/yyyy') : '' }}</span>
+              } @else {
+                <span class="muted"><i class="pi pi-ban"></i> Nessun consenso WhatsApp: niente avvisi automatici; si risponde solo se scrive lui</span>
+              }
+              <p-button label="Invia un modello" icon="pi pi-file-edit" size="small" [disabled]="!c.whatsappConsent || !c.mobile" (onClick)="waTemplateOpen.set(true)" />
+            </div>
+            <app-whatsapp-inbox [clientId]="c.id" [openId]="waOpenId()" />
+            <app-whatsapp-template-dialog [(visible)]="waTemplateOpen" [clientId]="c.id" (sent)="waOpenId.set($event.conversation ? $event.conversationId : null)" />
           } @placeholder {
             <div></div>
           }
