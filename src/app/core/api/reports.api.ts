@@ -2,13 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { toParams } from './http-params';
-import type { ConsultantPerformance, ReportCatalogItem, ReportKey, ReportResult } from './models';
+import type { ConsultantPerformance, ReportCatalogItem, ReportFilterKey, ReportKey, ReportResult } from './models';
 import { filenameFrom } from './positions.api';
 
 export interface ReportPeriod {
   from?: string;
   to?: string;
 }
+/** Periodo e filtri del report (10e): `days`, `department`, `phase`, `state`. */
+export type ReportQuery = ReportPeriod & Partial<Record<ReportFilterKey, string>>;
 
 /** Fase 10b: report con permesso `reports.view.<nome>` ed export Excel/CSV. */
 @Injectable({ providedIn: 'root' })
@@ -27,10 +29,10 @@ export class ReportsApi {
   performance(month?: string) {
     return this.http.get<ConsultantPerformance>('/api/v1/dashboard/consultant-performance', { params: toParams({ month }) });
   }
-  run(key: ReportKey, period: ReportPeriod) {
+  run(key: ReportKey, period: ReportQuery) {
     return this.http.get<ReportResult>(`${this.base}/${key}`, { params: toParams(period) });
   }
-  export(key: ReportKey, period: ReportPeriod, format: 'xlsx' | 'csv') {
+  export(key: ReportKey, period: ReportQuery, format: 'xlsx' | 'csv') {
     return this.http
       .get(`${this.base}/${key}/export`, { params: toParams({ ...period, format }), responseType: 'blob', observe: 'response' })
       .pipe(map((res) => ({ blob: res.body!, filename: filenameFrom(res.headers.get('Content-Disposition')) ?? `report.${format}` })));

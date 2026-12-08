@@ -8,11 +8,12 @@ import { DatePicker } from 'primeng/datepicker';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { openBlob } from '../../core/api/documents.api';
-import type { ReportCatalogItem, ReportCell, ReportColumnKind, ReportKey, ReportResult } from '../../core/api/models';
-import { ReportsApi, type ReportPeriod } from '../../core/api/reports.api';
+import type { ReportCatalogItem, ReportCell, ReportColumnKind, ReportFilterKey, ReportKey, ReportResult } from '../../core/api/models';
+import { ReportsApi, type ReportPeriod, type ReportQuery } from '../../core/api/reports.api';
 import { duration } from '../../core/api/work-timer.service';
 import { apiErrorMessage } from '../../core/http/api.interceptor';
 import { fromIsoDate, toIsoDate, todayIso } from '../../shared/dates';
@@ -30,7 +31,15 @@ const ICONS: Record<ReportKey, string> = {
   payments: 'pi pi-wallet',
   revenue: 'pi pi-chart-line',
   collections: 'pi pi-euro',
+  case_trend: 'pi pi-chart-line',
+  stalled: 'pi pi-hourglass',
+  case_departments: 'pi pi-building',
+  position_states: 'pi pi-list-check',
+  phase_times: 'pi pi-stopwatch',
+  workload: 'pi pi-briefcase',
+  service_levels: 'pi pi-headphones',
 };
+const FILTER_KEYS: ReportFilterKey[] = ['days', 'department', 'phase', 'state'];
 const NUMERIC: ReportColumnKind[] = ['int', 'money', 'percent', 'minutes'];
 
 /** Periodo di un preset, a partire da oggi. */
@@ -100,7 +109,7 @@ export function groupReports(list: ReportCatalogItem[], search = ''): ReportGrou
 /** Reportistica: un report alla volta, con periodo, indicatori, grafico, tabella ed export. */
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, Button, DatePicker, IconField, InputIcon, InputText, SelectButton, TableModule, PageHeader],
+  imports: [FormsModule, Button, DatePicker, IconField, InputIcon, InputText, Select, SelectButton, TableModule, PageHeader],
   template: `
     <app-page-header title="Report" subtitle="Andamento delle pratiche, dei creditori e del lavoro, con export per Excel" />
 
@@ -190,6 +199,25 @@ export function groupReports(list: ReportCatalogItem[], search = ''): ReportGrou
             </div>
           } @else if (result(); as r) {
             <p class="muted period">Situazione al {{ fmt(r.generatedAt, 'date') }}</p>
+          }
+
+          @if (info.filters?.length) {
+            <div class="filters">
+              @for (f of info.filters; track f.key) {
+                <label class="filter">
+                  <small>{{ f.label }}</small>
+                  <p-select
+                    [options]="f.options"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="filterValues()[f.key] ?? f.default"
+                    (ngModelChange)="setFilter(f.key, $event)"
+                    [ariaLabel]="f.label"
+                    appendTo="body"
+                  />
+                </label>
+              }
+            </div>
           }
 
           @if (result(); as r) {
@@ -287,6 +315,9 @@ export function groupReports(list: ReportCatalogItem[], search = ''): ReportGrou
     .head h2 { margin: 0 0 0.25rem; font-size: 1.35rem; }
     .exports { display: flex; gap: 0.5rem; }
     .period { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
+    .filters { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; }
+    .filter { display: flex; flex-direction: column; gap: 0.25rem; min-width: 12rem; }
+    .filter small { color: var(--p-text-muted-color); }
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
     .kpi {
       display: flex; flex-direction: column; gap: 0.2rem; padding: 0.85rem 1rem; border-radius: var(--p-content-border-radius);
@@ -347,6 +378,17 @@ export class ReportsPage {
     return from || to ? { from, to } : presetPeriod('year');
   });
 
+  /** Filtri del report scelto, dall'indirizzo o predefiniti (10e). */
+  protected readonly filterValues = computed<Partial<Record<ReportFilterKey, string>>>(() => {
+    const q = this.query();
+    return Object.fromEntries((this.current()?.filters ?? []).map((f) => [f.key, q.get(f.key) ?? f.default]));
+  });
+  /** Periodo (se il report lo usa) e filtri da inviare al BE. */
+  private readonly request = computed<ReportQuery>(() => {
+    const filters = Object.fromEntries(Object.entries(this.filterValues()).filter(([, v]) => v !== ''));
+    return { ...(this.current()?.usesPeriod === false ? {} : this.period()), ...filters };
+  });
+
   protected readonly chartTitle = computed(() => {
     const r = this.result();
     if (!r?.chart) return '';
@@ -372,9 +414,9 @@ export class ReportsPage {
     });
     effect(() => {
       const key = this.key();
-      const period = this.period();
+      const request = this.request();
       if (!key) return;
-      untracked(() => this.load(key, period));
+      untracked(() => this.load(key, request));
     });
     // Il preset mostrato segue il periodo nell'indirizzo.
     effect(() => {
@@ -393,16 +435,23 @@ export class ReportsPage {
     });
   }
 
-  private load(key: ReportKey, period: ReportPeriod) {
+  private load(key: ReportKey, request: ReportQuery) {
     this.result.set(null);
-    this.api.run(key, this.current()?.usesPeriod === false ? {} : period).subscribe({
+    this.api.run(key, request).subscribe({
       next: (r) => this.result.set(r),
       error: (e) => this.messages.add({ severity: 'error', summary: 'Report non disponibile', detail: apiErrorMessage(e) }),
     });
   }
 
   protected select(key: ReportKey) {
-    void this.router.navigate([], { queryParams: { r: key }, queryParamsHandling: 'merge' });
+    // I filtri valgono per il report aperto: cambiando report si ripartono dai predefiniti.
+    const reset = Object.fromEntries(FILTER_KEYS.map((k) => [k, null]));
+    void this.router.navigate([], { queryParams: { r: key, ...reset }, queryParamsHandling: 'merge' });
+  }
+
+  protected setFilter(key: ReportFilterKey, value: string) {
+    const f = this.current()?.filters?.find((x) => x.key === key);
+    void this.router.navigate([], { queryParams: { [key]: value === f?.default ? null : value }, queryParamsHandling: 'merge' });
   }
 
   /** Invio nella ricerca: apre il primo risultato. */
@@ -464,7 +513,7 @@ export class ReportsPage {
     const key = this.key();
     if (!key) return;
     this.exporting.set(format);
-    this.api.export(key, this.current()?.usesPeriod === false ? {} : this.period(), format).subscribe({
+    this.api.export(key, this.request(), format).subscribe({
       next: ({ blob, filename }) => {
         this.exporting.set(null);
         openBlob(blob, filename);

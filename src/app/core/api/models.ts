@@ -1384,7 +1384,32 @@ export interface ClosureSummary {
 }
 
 // Fase 10b: reportistica
-export type ReportKey = 'pipeline' | 'pec_sla' | 'proposals' | 'savings' | 'productivity' | 'payments' | 'revenue' | 'collections';
+export type ReportKey =
+  | 'pipeline'
+  | 'pec_sla'
+  | 'proposals'
+  | 'savings'
+  | 'productivity'
+  | 'payments'
+  | 'revenue'
+  | 'collections'
+  // Fase 10e
+  | 'case_trend'
+  | 'stalled'
+  | 'case_departments'
+  | 'position_states'
+  | 'phase_times'
+  | 'workload'
+  | 'service_levels';
+/** Filtri dei report (10e). */
+export type ReportFilterKey = 'days' | 'department' | 'phase' | 'state';
+export interface ReportFilter {
+  key: ReportFilterKey;
+  label: string;
+  /** `''` = tutti. */
+  default: string;
+  options: { value: string; label: string }[];
+}
 export type ReportColumnKind = 'text' | 'int' | 'money' | 'percent' | 'date' | 'minutes';
 export type ReportCell = string | number | null;
 
@@ -1394,6 +1419,8 @@ export interface ReportInfo {
   description: string;
   usesPeriod: boolean;
   area: string;
+  /** Filtri del report (10e). */
+  filters?: ReportFilter[];
 }
 
 /** Voce del catalogo dei report (10d): con il preferito dell'utente. */
@@ -1403,6 +1430,8 @@ export interface ReportCatalogItem extends ReportInfo {
 
 export interface ReportResult extends ReportInfo {
   period: { from: string; to: string } | null;
+  /** Filtri applicati (10e). */
+  applied?: Partial<Record<ReportFilterKey, string>>;
   generatedAt: string;
   kpis: { label: string; value: ReportCell; kind: ReportColumnKind; hint?: string }[];
   columns: { key: string; label: string; kind: ReportColumnKind }[];
